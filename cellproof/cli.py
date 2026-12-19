@@ -153,7 +153,7 @@ def cmd_compile(args):
         stem = Path(args.out).stem
         tests_path = str(Path(args.out).with_name(f"test_{stem}.py"))
     Path(args.out).write_text(result.module_text, encoding="utf-8")
-    result.tests_text = generate_tests(wb, result, outputs)
+    result.tests_text = generate_tests(wb, result, outputs, module_stem=Path(args.out).stem)
     Path(tests_path).write_text(result.tests_text, encoding="utf-8")
     sys.stdout.write(block_compile(result, out_labels, args.out, tests_path, paint))
     if args.json:
