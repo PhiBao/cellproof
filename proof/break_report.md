@@ -2,7 +2,7 @@
 
 Command: `python3 -m cellproof break examples/real_model.xlsx` (exit 1 = findings)
 
-Stats: inputs scanned 20 of 20 discovered; mutations tried 99; break inputs found 20.
+Stats: inputs scanned 20 of 20 discovered; mutations tried 99; break inputs found 79 (top 20 reported).
 
 ## Top break (real input, real workbook)
 
