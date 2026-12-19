@@ -1015,11 +1015,13 @@ def _asdate(serial):
     return _date(y, m, d)
 @_reg("WEEKDAY")
 def _weekday(a, *rest):
-    dt = _asdate(_ser(a)); rt = int(_num(rest[0])) if rest else 1
-    if rt == 1: return float((dt.weekday() + 1) % 7 + 1)
-    if rt == 2: return float(dt.weekday() + 1)
-    if rt == 3: return float(dt.weekday())
-    if 11 <= rt <= 17: return float((dt.weekday() - (rt - 11)) % 7 + 1)
+    s = _ser(a); rt = int(_num(rest[0])) if rest else 1
+    # 1900-system serial arithmetic (serial 1 = Sunday; fake day absorbs shift).
+    sun0 = (int(_math.floor(s)) - 1) % 7; mon0 = (sun0 + 6) % 7
+    if rt == 1: return float(sun0 + 1)
+    if rt == 2: return float(mon0 + 1)
+    if rt == 3: return float(mon0)
+    if 11 <= rt <= 17: return float((mon0 - (rt - 11)) % 7 + 1)
     _err("#NUM!")
 def _dim(y, m):
     nxt = _date(y + 1, 1, 1) if m == 12 else _date(y, m + 1, 1)
@@ -1315,4 +1317,85 @@ def _TEXT1904(a, b):
     n = _num(a); f = _txt(b)
     return _text_fmt(n, f, 1904)
 _FUNCS["TEXT"] = _TEXT1900
+
+# --- Depreciation ---
+def _slnf(cost, salvage, life):
+    if life == 0: _err("#DIV/0!")
+    return _safe((cost - salvage) / life)
+_FUNCS["SLN"] = _slnf
+@_reg("SYD")
+def _sydf(cost, salvage, life, per):
+    cost, salvage, life, per = _num(cost), _num(salvage), _num(life), _num(per)
+    if life <= 0 or per < 1 or per > life: _err("#NUM!")
+    return _safe((cost - salvage) * (life - per + 1) * 2.0 / (life * (life + 1.0)))
+@_reg("DB")
+def _dbf(cost, salvage, life, per, *rest):
+    cost, salvage, life, per = _num(cost), _num(salvage), _num(life), _num(per)
+    month = _num(rest[0]) if rest else 12.0
+    if cost < 0 or salvage < 0 or life <= 0 or per <= 0 or month < 1 or month > 12: _err("#NUM!")
+    if cost == 0: return 0.0
+    rate = 1.0 if salvage == 0 else round(1.0 - (salvage / cost) ** (1.0 / life), 3)
+    p = int(per)
+    max_per = int(life) + (1 if month < 12 else 0)
+    if p < 1 or p > max_per: _err("#NUM!")
+    total = 0.0; dep = 0.0
+    for k in range(1, p + 1):
+        if k == 1: dep = cost * rate * month / 12.0
+        elif k == int(life) + 1: dep = (cost - total) * rate * (12.0 - month) / 12.0
+        else: dep = (cost - total) * rate
+        if k < p: total += dep
+    return _safe(dep)
+@_reg("DDB")
+def _ddbf(cost, salvage, life, per, *rest):
+    cost, salvage, life, per = _num(cost), _num(salvage), _num(life), _num(per)
+    factor = _num(rest[0]) if rest else 2.0
+    if cost < 0 or salvage < 0 or life <= 0 or per <= 0 or factor <= 0 or per > life: _err("#NUM!")
+    p = int(per); book = cost; dep = 0.0
+    for k in range(1, p + 1):
+        d = min(book * factor / life, max(book - salvage, 0.0))
+        dep = d; book -= d
+    return _safe(dep)
+@_reg("VDB")
+def _vdbf(cost, salvage, life, start_period, end_period, *rest):
+    cost, salvage, life, start_period, end_period = _num(cost), _num(salvage), _num(life), _num(start_period), _num(end_period)
+    factor = _num(rest[0]) if len(rest) > 0 and rest[0] is not None else 2.0
+    no_switch = _bool(rest[1]) if len(rest) > 1 and rest[1] is not None else False
+    if cost < 0 or salvage < 0 or life <= 0 or start_period < 0 or start_period > end_period or (end_period > life and factor < 0) or factor <= 0:
+        _err("#NUM!")
+    def sln(c, s, l):
+        return (c - s) / l if l != 0 else 0.0
+    depr_rate = factor / life; acc_depr = 0.0; depr = 0.0; switch_to_sln = False; sln_depr = 0.0; result = 0.0
+    end_life = int(life + 1) if life % 1 > 0 else int(life)
+    periods = list(range(0, end_life))
+    if int(start_period) != start_period:
+        delta_start = abs(int(start_period) - start_period)
+        depr = (cost - acc_depr) * depr_rate * delta_start; acc_depr += depr
+        periods = [x + 0.5 for x in periods]
+    for current_year in periods:
+        if not no_switch:
+            if switch_to_sln:
+                depr = sln_depr
+            else:
+                depr = (cost - acc_depr) * depr_rate; acc_depr += depr
+                temp = sln(cost, salvage, life)
+                if depr < temp:
+                    switch_to_sln = True
+                    fixed_remaining_years = life - current_year - 1
+                    fixed_remaining_cost = cost - acc_depr
+                    sln_depr = sln(fixed_remaining_cost, salvage, fixed_remaining_years)
+                    if sln_depr > depr:
+                        acc_depr -= depr; fixed_remaining_years += 1
+                        fixed_remaining_cost = cost - acc_depr
+                        sln_depr = sln(fixed_remaining_cost, salvage, fixed_remaining_years)
+                        depr = sln_depr; acc_depr += depr
+        else:
+            depr = (cost - acc_depr) * depr_rate; acc_depr += depr
+        delta_start = abs(current_year - start_period)
+        if delta_start < 1 and delta_start != 0:
+            result += depr * (1 - delta_start)
+        elif current_year >= start_period and current_year < end_period:
+            delta_end = abs(end_period - current_year)
+            if delta_end < 1 and delta_end != 0: result += depr * delta_end
+            else: result += depr
+    return _safe(result)
 

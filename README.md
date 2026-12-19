@@ -18,11 +18,10 @@ python3 -m unittest test_model -v
 python3 -m unittest discover -s tests -v
 ```
 
-Expected: `check` prints **PARTIAL** (exit 2) because the depreciation model's
-`VDB`/`SLN`/`DB` functions are unsupported — 49 supported cells match Excel's
-cached values, 0 mismatches. `break` prints **FAIL** (exit 1) with a real
-finding: `Sheet1!B4 = 0` breaks 22 cells. `compile` prints **PASS** and the
-generated tests pass. Full hashes and counts: [`proof/parity_report.md`](proof/parity_report.md),
+Expected: `check` prints **PASS** (exit 0) — all 128 formula cells match Excel's
+cached values, including VDB/SLN/DB depreciation. `break` prints **FAIL**
+(exit 1) with a real finding: `Sheet1!B4 = 0` breaks 65 cells. `compile`
+prints **PASS** and the generated tests pass. Full hashes and counts: [`proof/parity_report.md`](proof/parity_report.md),
 [`proof/break_report.md`](proof/break_report.md),
 [`proof/generated/model.py`](proof/generated/model.py),
 [`proof/generated/test_model.py`](proof/generated/test_model.py),
@@ -61,7 +60,7 @@ generated tests pass. Full hashes and counts: [`proof/parity_report.md`](proof/p
   with counts a judge can recount against Excel.
 - **Standout moment:** `break` on the bundled real workbook finds that
   setting `Sheet1!B4` (life = 10) to 0 breaks 22 downstream cells through
-  `E2 = 100%/B4`.
+  `E2 = 100%/B4`, propagating through 65 cells including every depreciation column.
 - **Differentiation:** proof + break-scan + standalone code generation in one
   zero-dependency CLI. Console, versioned JSON, and a self-contained HTML
   report (no external requests) for sharing.
@@ -107,7 +106,7 @@ offline CLI. (See `docs/SUPPORTED.md` for the exact supported set.)
 
 - All project code was written during the hackathon window (18–21 Dec 2026)
   as an AI-assisted build: discovery, specification, and code were produced
-  with the OpenCode agent (Muse Ember) under founder direction, with
+  with the OpenCode AI coding agent under founder direction, with
   founder approval gates at direction (Gate 1) and build-package (Gate 2)
   before coding started. The team member submitting must be able to explain
   every part; the architecture in `docs/` and modular layout support that.
@@ -121,7 +120,7 @@ offline CLI. (See `docs/SUPPORTED.md` for the exact supported set.)
 
 ```
 xlsx (zip+XML) -> workbook model -> formula AST -> dependency graph
-  -> evaluator (138 functions) -> parity | trace | break-scan | compile
+  -> evaluator (143 functions) -> parity | trace | break-scan | compile
   -> console / JSON / self-contained HTML
 ```
 
@@ -160,10 +159,10 @@ report (`--html`) is a single self-contained file a judge can open offline.
 ## Verification
 
 - **Implemented and real:** xlsx reader, formula parser, dependency graph,
-  evaluator (138 functions), parity vs Excel cached values, trace,
+  evaluator (143 functions), parity vs Excel cached values, trace,
   break-scan, compiler + generated tests, console/JSON/HTML reports.
   Proof on real workbooks: [`proof/parity_report.md`](proof/parity_report.md)
-  (100% parity on supported cells, 0 mismatches) and
+  (128/128 match, 0 mismatches on `real_model.xlsx`) and
   [`proof/break_report.md`](proof/break_report.md).
 - **Live/onchain:** not applicable (no deployment, no chain). All processing
   is local and offline.
@@ -185,11 +184,11 @@ report (`--html`) is a single self-contained file a judge can open offline.
 
 ## Limitations and roadmap
 
-- Supported set is exact (see `docs/SUPPORTED.md`): 138 functions. Modern
-  dynamic arrays, `LET`/`LAMBDA`, `OFFSET`/`INDIRECT`, external links,
-  macros (inventoried, never executed), Power Query, and array formulas are
-  reported unsupported/blocked. `compile` refuses cones using `TEXT`
-  (no standalone template yet) and any unsupported/volatile/cycle cone.
+- Supported set is exact (see `docs/SUPPORTED.md`): 143 functions including
+  depreciation (SLN, DB, DDB, SYD, VDB) and TEXT. Modern dynamic arrays,
+  `LET`/`LAMBDA`, `OFFSET`/`INDIRECT`, external links, macros (inventoried,
+  never executed), Power Query, and array formulas are reported
+  unsupported/blocked. `compile` refuses any unsupported/volatile/cycle cone.
 - Whole-column/row references are bounded to the used area; finite ranges
   keep explicit bounds (capped at 1M cells). Read-only: Cellproof never
   writes back to `.xlsx`. Formats: `.xlsx`/`.xlsm` only (en-US formulas).

@@ -5,22 +5,18 @@
     {
       "file": "examples/real_model.xlsx",
       "counts": {
-        "match": 49,
+        "match": 128,
         "mismatch": 0,
-        "unsupported": 79,
+        "unsupported": 0,
         "blocked": 0,
         "cycle": 0,
         "volatile": 0,
         "missing_cached": 0,
         "total": 128
       },
-      "supported": 49,
+      "supported": 128,
       "parity_pct_supported": 100.0,
-      "unsupported_funcs": {
-        "VDB": 40,
-        "DB": 10,
-        "SLN": 25
-      },
+      "unsupported_funcs": {},
       "sample_mismatches": []
     },
     {

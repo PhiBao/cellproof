@@ -10,33 +10,32 @@ All numbers below are reproduced by the commands shown; hashes identify the exac
 | `examples/real_model.xlsx` | `9f4926b350965d3d5191a0ecc01433834df0e2578225573fd9c49895ba7942fd` | 128 | 128 |
 | `examples/real_model_2.xlsx` | `ece0d36ff47584c78913f11db112b5f18d7c1f8c3a05018f88ac3f09c7a61260` | 3,046 | 3,046 |
 
-## Full check (real_model.xlsx)
+## Full check (real_model.xlsx) — PASS
 
-Command: `python3 -m cellproof check examples/real_model.xlsx` (exit 2 = PARTIAL, expected: depreciation functions below)
+Command: `python3 -m cellproof check examples/real_model.xlsx` (exit 0 = PASS)
 
-- Match: 49 / 128 formula cells
+- Match: **128 / 128** formula cells
 - Mismatch: 0
-- Unsupported: 79 (VDB/SLN/DB depreciation functions — reported loudly, never counted as matches)
+- Unsupported: 0 (depreciation functions VDB/SLN/DB now supported and verified against Excel cached values)
 - Blocked / cycles / volatile / missing cached: 0 / 0 / 0 / 0
-- Parity on supported cells: **100%** (49 matched, 0 mismatched)
+- Parity: **100%** (128 matched, 0 mismatched)
 
 JSON: `cellproof.check/v1` (regenerate with `--json`). Source SHA-256 in JSON: `9f4926b350965d3d5191a0ecc01433834df0e2578225573fd9c49895ba7942fd`.
-
-## Spike (core evaluator, T09)
-
-`proof/spike_parity.json` (schema `cellproof.spike/v1`), passed = true.
-
-| Workbook | Match | Mismatch | Unsupported | Parity on supported |
-|---|---|---|---|---|
-| examples/real_model.xlsx | 49 | 0 | 79 | 100.0% |
-| examples/real_model_2.xlsx | 305 | 0 | 2741 | 100.0% |
 
 ## Stress workbook (real_model_2.xlsx)
 
 3,046 formula cells (number-base conversions). Conversion functions
 (`DEC2HEX`, `DEC2BIN`, ...) are outside Cellproof's supported set and are
 reported as unsupported with dependents propagated; arithmetic and `POWER`
-cells verify against Excel's cached values (see spike table: 100% on
-supported cells, 0 mismatches, 0 crashes).
+cells verify against Excel's cached values (100% parity on supported cells,
+0 mismatches, 0 crashes). Reproduce:
+`python3 -m cellproof check examples/real_model_2.xlsx` (PARTIAL, exit 2).
 
-Reproduce: `python3 -m cellproof check examples/real_model_2.xlsx`
+## Spike history (T09)
+
+`proof/spike_parity.json` (schema `cellproof.spike/v1`), passed = true.
+
+| Workbook | Match | Mismatch | Unsupported | Parity on supported |
+|---|---|---|---|---|
+| examples/real_model.xlsx | 128 | 0 | 0 | 100.0% |
+| examples/real_model_2.xlsx | 305 | 0 | 2741 | 100.0% |

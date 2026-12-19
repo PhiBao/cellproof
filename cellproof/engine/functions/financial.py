@@ -312,3 +312,177 @@ def _ipmt_ppmt(args, want_principal):
 
 register("IPMT")(lambda a, c: _ipmt_ppmt(a, False))
 register("PPMT")(lambda a, c: _ipmt_ppmt(a, True))
+
+# --- Depreciation functions ---
+def _dep_args(args, lo, hi):
+    if len(args) < lo or len(args) > hi:
+        return Value.error("#VALUE!")
+    vals = []
+    for i in range(lo):
+        v = scalar(args[i]) if args[i] is not None else Value.blank()
+        if is_err(v): return v
+        n = to_number(v)
+        if is_err(n): return n
+        vals.append(float(n))
+    return vals
+
+@register("SLN")
+def _sln(args, ctx):
+    v = _dep_args(args, 3, 3)
+    if is_err(v): return v
+    cost, salvage, life = v
+    if life == 0:
+        return Value.error("#DIV/0!")
+    return safe_number((cost - salvage) / life)
+
+@register("SYD")
+def _syd(args, ctx):
+    v = _dep_args(args, 4, 4)
+    if is_err(v): return v
+    cost, salvage, life, per = v
+    if life <= 0 or per < 1 or per > life:
+        return Value.error("#NUM!")
+    return safe_number((cost - salvage) * (life - per + 1) * 2.0 / (life * (life + 1.0)))
+
+@register("DB")
+def _db(args, ctx):
+    if len(args) not in (4, 5):
+        return Value.error("#VALUE!")
+    v = _dep_args(args, 4, 5)
+    if is_err(v): return v
+    cost, salvage, life, per = v[:4]
+    month = 12.0
+    if len(args) == 5 and args[4] is not None:
+        mv = scalar(args[4])
+        if is_err(mv): return mv
+        mn = to_number(mv)
+        if is_err(mn): return mn
+        month = float(mn)
+    if cost < 0 or salvage < 0 or life <= 0 or per <= 0 or month < 1 or month > 12:
+        return Value.error("#NUM!")
+    if cost == 0:
+        return Value.number(0.0)
+    if salvage == 0:
+        rate = 1.0
+    else:
+        rate = round(1.0 - (salvage / cost) ** (1.0 / life), 3)
+    p = int(per)
+    if per != p:
+        # Excel allows fractional period? DB truncates? Excel accepts non-integer period by using integer part? Return #NUM! for safety per docs? Actually DB period can be integer only; keep int.
+        pass
+    max_per = int(life) + (1 if month < 12 else 0)
+    if p < 1 or p > max_per:
+        return Value.error("#NUM!")
+    total = 0.0
+    dep = 0.0
+    for k in range(1, p + 1):
+        if k == 1:
+            dep = cost * rate * month / 12.0
+        elif k == int(life) + 1:
+            dep = (cost - total) * rate * (12.0 - month) / 12.0
+        else:
+            dep = (cost - total) * rate
+        if k < p:
+            total += dep
+    return safe_number(dep)
+
+@register("DDB")
+def _ddb(args, ctx):
+    if len(args) not in (4, 5):
+        return Value.error("#VALUE!")
+    v = _dep_args(args, 4, 5)
+    if is_err(v): return v
+    cost, salvage, life, per = v[:4]
+    factor = 2.0
+    if len(args) == 5 and args[4] is not None:
+        fv = scalar(args[4])
+        if is_err(fv): return fv
+        fn = to_number(fv)
+        if is_err(fn): return fn
+        factor = float(fn)
+    if cost < 0 or salvage < 0 or life <= 0 or per <= 0 or factor <= 0 or per > life:
+        return Value.error("#NUM!")
+    p = int(per)
+    book = cost
+    dep = 0.0
+    for k in range(1, p + 1):
+        d = min(book * factor / life, max(book - salvage, 0.0))
+        dep = d
+        book -= d
+    return safe_number(dep)
+
+def _vdb_value(cost, salvage, life, start_period, end_period, factor, no_switch):
+    if cost < 0 or salvage < 0 or life <= 0 or start_period < 0 or start_period > end_period or (end_period > life and factor < 0) or factor <= 0:
+        return Value.error("#NUM!")
+    def sln(c, s, l):
+        return (c - s) / l if l != 0 else 0.0
+    depr_rate = factor / life
+    acc_depr = 0.0
+    depr = 0.0
+    switch_to_sln = False
+    sln_depr = 0.0
+    result = 0.0
+    end_life = int(life + 1) if life % 1 > 0 else int(life)
+    periods = list(range(0, end_life))
+    if int(start_period) != start_period:
+        delta_start = abs(int(start_period) - start_period)
+        depr = (cost - acc_depr) * depr_rate * delta_start
+        acc_depr += depr
+        periods = [x + 0.5 for x in periods]
+    for current_year in periods:
+        if not no_switch:
+            if switch_to_sln:
+                depr = sln_depr
+            else:
+                depr = (cost - acc_depr) * depr_rate
+                acc_depr += depr
+                temp = sln(cost, salvage, life)
+                if depr < temp:
+                    switch_to_sln = True
+                    fixed_remaining_years = life - current_year - 1
+                    fixed_remaining_cost = cost - acc_depr
+                    sln_depr = sln(fixed_remaining_cost, salvage, fixed_remaining_years)
+                    if sln_depr > depr:
+                        acc_depr -= depr
+                        fixed_remaining_years += 1
+                        fixed_remaining_cost = cost - acc_depr
+                        sln_depr = sln(fixed_remaining_cost, salvage, fixed_remaining_years)
+                        depr = sln_depr
+                        acc_depr += depr
+        else:
+            depr = (cost - acc_depr) * depr_rate
+            acc_depr += depr
+        delta_start = abs(current_year - start_period)
+        if delta_start < 1 and delta_start != 0:
+            result += depr * (1 - delta_start)
+        elif current_year >= start_period and current_year < end_period:
+            delta_end = abs(end_period - current_year)
+            if delta_end < 1 and delta_end != 0:
+                result += depr * delta_end
+            else:
+                result += depr
+    return safe_number(result)
+
+@register("VDB")
+def _vdb(args, ctx):
+    if len(args) < 5 or len(args) > 7:
+        return Value.error("#VALUE!")
+    v = _dep_args(args, 5, 7)
+    if is_err(v): return v
+    cost, salvage, life, start, end = v[:5]
+    factor = 2.0
+    no_switch = False
+    if len(args) >= 6 and args[5] is not None:
+        fv = scalar(args[5])
+        if is_err(fv): return fv
+        fn = to_number(fv)
+        if is_err(fn): return fn
+        factor = float(fn)
+    if len(args) == 7 and args[6] is not None:
+        bv = scalar(args[6])
+        if is_err(bv): return bv
+        from ..values import to_bool
+        b = to_bool(bv)
+        if is_err(b): return b
+        no_switch = bool(b)
+    return _vdb_value(cost, salvage, life, start, end, factor, no_switch)

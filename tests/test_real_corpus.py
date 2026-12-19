@@ -12,7 +12,7 @@ class TestRealCorpus(unittest.TestCase):
     def test_break_report_mentions_b4(self):
         text = open("proof/break_report.md", encoding="utf-8").read()
         self.assertIn("Sheet1!B4", text)
-        self.assertIn("22", text)
+        self.assertIn("65", text)
 
     def test_parity_report_present(self):
         text = open("proof/parity_report.md", encoding="utf-8").read()

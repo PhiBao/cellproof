@@ -31,7 +31,7 @@ blocked, volatile, cycle, or missing-cached — never counted as a match.
   (`--tolerance` overrides). Text/booleans/error kinds/blanks match exactly.
   A missing cached value is "missing cached" (partial), never a match.
 
-## Supported functions (138)
+## Supported functions (143)
 
 Implemented and tested. Special forms `IF`, `IFS`, `IFERROR`, `IFNA`,
 `CHOOSE` are evaluated lazily by the evaluator; the other 133 are in the
@@ -57,6 +57,7 @@ for invalid arguments.
   HOUR, MINUTE, MONTH, NETWORKDAYS, SECOND, TIME, TIMEVALUE, WEEKDAY,
   WEEKNUM, WORKDAY, YEAR.
 - **Financial (9):** FV, IPMT, IRR, NPER, NPV, PMT, PPMT, PV, RATE.
+- **Depreciation (5):** DB, DDB, SLN, SYD, VDB.
 
 Criteria in `*IF`/`*IFS` functions support `= <> > < >= <=` operators,
 numeric/text equality, `*`/`?` wildcards (with `~` escape), blank criteria,
@@ -95,6 +96,6 @@ rejected. Break-scan defaults: 200 inputs, 20 findings, mutations
 
 ## Compile templates
 
-`compile` emits standalone Python for cones using the supported functions
-above **except `TEXT`**, which has no standalone template yet; such cones are
+`compile` emits standalone Python for cones using all supported functions above
+(including `TEXT` and depreciation); any unsupported/volatile/cycle cone is
 refused loudly (exit 2, no files written) rather than approximated.

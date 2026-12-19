@@ -19,7 +19,7 @@ class TestDocs(unittest.TestCase):
         from cellproof.engine.functions import load_all, REGISTRY
         load_all()
         specials = {"IF", "IFS", "IFERROR", "IFNA", "CHOOSE"}
-        self.assertEqual(len(set(REGISTRY) | specials), 138)
+        self.assertEqual(len(set(REGISTRY) | specials), 143)
 
 if __name__ == "__main__":
     unittest.main()
