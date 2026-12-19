@@ -1,6 +1,6 @@
 """Secure ZIP access without extraction (DECISIONS D17)."""
 import zipfile
-from ..errors import InputError, LimitError
+from ..errors import InputError, LimitError, CellproofError
 
 MAX_COMPRESSED = 50 * 1024 * 1024
 MAX_UNCOMPRESSED = 200 * 1024 * 1024
@@ -31,12 +31,10 @@ class Archive:
                 self.zf = zipfile.ZipFile(io.BytesIO(data))
             else:
                 self.zf = zipfile.ZipFile(path)
-        except zipfile.BadZipFile as e:
-            raise InputError(f"Not a valid .xlsx file (bad zip archive): {e}") from e
         except FileNotFoundError as e:
             raise InputError(f"Workbook not found: {path}") from e
-        except OSError as e:
-            raise InputError(f"Cannot open workbook: {e}") from e
+        except Exception as e:
+            raise InputError(f"Not a valid .xlsx file (bad zip archive): {e}") from e
         self._infos = {}
         total = 0
         compressed_total = 0
@@ -80,10 +78,10 @@ class Archive:
             raise InputError(f"Missing required file inside workbook: {name}")
         try:
             return self.zf.read(name)
-        except zipfile.BadZipFile as e:
+        except CellproofError:
+            raise
+        except Exception as e:
             raise InputError(f"Corrupt archive entry {name}: {e}") from e
-        except RuntimeError as e:
-            raise InputError(f"Cannot read archive entry {name}: {e}") from e
 
     def read_optional(self, name):
         if name not in self._infos:

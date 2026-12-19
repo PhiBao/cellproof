@@ -161,11 +161,17 @@ def cmd_compile(args):
         _write_json(args.json, compile_report(result, out_labels, args.out, tests_path))
     return 0
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(f"error: {message}", file=sys.stderr)
+        sys.exit(EXIT_INPUT)
+
 def build_parser():
-    p = argparse.ArgumentParser(prog="python3 -m cellproof", description="Cellproof — prove the spreadsheet. Recalculate .xlsx offline, verify vs Excel cached values, find break inputs, compile cells to tested Python.")
+    p = _Parser(prog="python3 -m cellproof", description="Cellproof — prove the spreadsheet. Recalculate .xlsx offline, verify vs Excel cached values, find break inputs, compile cells to tested Python.")
     p.add_argument("--version", action="version", version=f"cellproof {__version__}")
     p.add_argument("--debug", action="store_true", help="show tracebacks for internal errors")
-    sub = p.add_subparsers(dest="command")
+    sub = p.add_subparsers(dest="command", parser_class=_Parser)
 
     sp = sub.add_parser("check", help="Recalculate workbook and verify against Excel cached values")
     sp.add_argument("workbook")

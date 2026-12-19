@@ -134,7 +134,7 @@ def _resolve_target(base_dir, target):
     return joined
 
 def _read_into(arch, wb):
-    if arch.has("vbaProject.bin"):
+    if arch.has("xl/vbaProject.bin") or arch.has("vbaProject.bin"):
         wb.diagnostics.append(Diagnostic(None, None, "macro", "Workbook contains a VBA project (vbaProject.bin); macros are never executed"))
     wb_xml_bytes = arch.read_optional("xl/workbook.xml")
     if wb_xml_bytes is None:
