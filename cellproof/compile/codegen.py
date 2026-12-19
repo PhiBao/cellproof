@@ -9,12 +9,16 @@ from ..engine.evaluator import VOLATILE_FUNCS, BLOCKED_FUNCS, contains_volatile,
 _RUNTIME_KEYS = None
 
 def runtime_keys():
+    """Function names available in the standalone runtime, parsed statically
+    from the template source (no exec of any kind in product code)."""
     global _RUNTIME_KEYS
     if _RUNTIME_KEYS is None:
+        import re
         src = Path(__file__).with_name("runtime_template.py").read_text(encoding="utf-8")
-        ns = {}
-        exec(compile(src, "runtime_template.py", "exec"), ns)
-        _RUNTIME_KEYS = set(ns["_FUNCS"].keys())
+        keys = set(re.findall(r'@_reg\("([^"]+)"\)', src))
+        keys |= set(re.findall(r'_FUNCS\["([^"]+)"\]', src))
+        keys |= set(re.findall(r'\("([A-Z][A-Z0-9.]*)",\s*_math\.', src))
+        _RUNTIME_KEYS = keys
     return _RUNTIME_KEYS
 
 def _py_literal(v):
