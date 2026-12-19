@@ -157,6 +157,13 @@ def _round(args, ctx):
     # Excel ROUND is half away from zero
     return safe_number(math.floor(abs(n) * factor + 0.5) / factor * (1 if n >= 0 else -1))
 
+@register("POWER")
+def _power(args, ctx):
+    e = arg_count_check(args, 2, 2)
+    if e: return e
+    from ..values import arith as _arith
+    return _arith("^", scalar(args[0]) if args[0] is not None else Value.blank(), scalar(args[1]) if args[1] is not None else Value.blank())
+
 @register("AND")
 def _and(args, ctx):
     vals = []

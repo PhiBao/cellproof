@@ -208,7 +208,6 @@ class Engine:
         if node is None:
             return Value.blank()
         if isinstance(node, Num):
-            from .values import safe_number
             return safe_number(node.value)
         if isinstance(node, Str):
             return Value.text(node.value)
