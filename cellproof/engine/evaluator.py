@@ -71,6 +71,7 @@ class Engine:
     def __init__(self, workbook):
         self.wb = workbook
         self.diagnostics = list(workbook.diagnostics)
+        self._internal = []
         self._parse_all()
         self.deps, self.rev_deps, self.order, self.cycle_cells, self.formula_keys = build_graph(workbook)
         from .functions import REGISTRY, load_all
@@ -98,6 +99,7 @@ class Engine:
 
     def evaluate(self, overrides=None):
         overrides = overrides or {}
+        self._internal = []
         wb = self.wb
         results = {}
         diags = []
@@ -128,7 +130,8 @@ class Engine:
                 v = self._eval(cell.ast, ctx)
             except RecursionError:
                 v = Value.error("#VALUE!")
-            except Exception:
+            except Exception as e:
+                self._internal.append(Diagnostic(sheet, cell.ref, "internal", f"{type(e).__name__}: {e}"))
                 v = Value.error("#VALUE!")
             v = to_scalar(v) if isinstance(v, RangeData) and v.nrows * v.ncols == 1 else v
             if isinstance(v, RangeData):
@@ -152,7 +155,8 @@ class Engine:
                 diags.append(Diagnostic(key[0], res.ref, "volatile", "Volatile function (NOW/TODAY/RAND/RANDBETWEEN) not recomputed"))
             elif res.status == "cycle":
                 diags.append(Diagnostic(key[0], res.ref, "cycle", "Circular reference"))
-        stats = {"cells": len(results), "formulas": len(self.formula_keys)}
+        diags = list(self._internal) + diags
+        stats = {"cells": len(results), "formulas": len(self.formula_keys), "internal_errors": len(self._internal)}
         return EvaluationResult(workbook=wb, results=results, diagnostics=diags, stats=stats)
 
     def _first_unsupported_name(self, node):
@@ -392,5 +396,11 @@ class Engine:
             return fn(args, ctx)
         except RecursionError:
             return Value.error("#VALUE!")
-        except Exception:
+        except Exception as e:
+            # Unexpected internal failure: visible mismatch (parity will flag it),
+            # never silently counted correct. Recorded as internal diagnostic.
+            try:
+                self._internal.append(Diagnostic(ctx.sheet, f"{ctx.sheet}!{ctx.row},{ctx.col}", "internal", f"{name}: {type(e).__name__}: {e}"))
+            except Exception:
+                pass
             return Value.error("#VALUE!")

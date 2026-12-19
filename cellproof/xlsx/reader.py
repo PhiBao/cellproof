@@ -105,8 +105,8 @@ def shift_formula(formula, drow, dcol):
         i += 1
     return "".join(out)
 
-def read_workbook(path=None, data=None, source_path=""):
-    arch = Archive(path=path, data=data)
+def read_workbook(path=None, data=None, source_path="", max_uncompressed=None):
+    arch = Archive(path=path, data=data, **({"max_uncompressed": max_uncompressed} if max_uncompressed else {}))
     wb = Workbook(source_path=source_path or (path or ""))
     try:
         _read_into(arch, wb)

@@ -177,8 +177,23 @@ def _weekday(args, ctx):
         n = to_number(scalar(args[1]))
         if is_err(n): return n
         rtype = int(n)
-    dt = _ymd(s, _system(ctx))
-    # Python Mon=0..Sun=6. Excel real calendar matches for dates >=1900-03-01.
+    system = _system(ctx)
+    if system == 1900:
+        # Excel 1900 calendar: serial 1 is Sunday (bug), fake Feb-29 at 60
+        # absorbs the shift from serial 61 on, so one formula fits all serials.
+        sun0 = (int(math.floor(s)) - 1) % 7  # Sun=0..Sat=6
+        mon0 = (sun0 + 6) % 7  # Mon=0..Sun=6
+        if rtype == 1:
+            return Value.number(float(sun0 + 1))
+        if rtype == 2:
+            return Value.number(float(mon0 + 1))
+        if rtype == 3:
+            return Value.number(float(mon0))
+        if 11 <= rtype <= 17:
+            start = rtype - 11
+            return Value.number(float((mon0 - start) % 7 + 1))
+        return Value.error("#NUM!")
+    dt = _ymd(s, system)
     if rtype == 1:  # Sun=1..Sat=7
         return Value.number(float((dt.weekday() + 1) % 7 + 1))
     if rtype == 2:  # Mon=1..Sun=7
@@ -186,8 +201,7 @@ def _weekday(args, ctx):
     if rtype == 3:  # Mon=0..Sun=6
         return Value.number(float(dt.weekday()))
     if 11 <= rtype <= 17:
-        # 11=Mon .. 17=Sun as 1..7
-        start = rtype - 11  # Mon0-based weekday index of "1"
+        start = rtype - 11
         return Value.number(float((dt.weekday() - start) % 7 + 1))
     return Value.error("#NUM!")
 

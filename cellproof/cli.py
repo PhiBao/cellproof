@@ -26,8 +26,14 @@ def _write_json(path, data):
     Path(path).write_text(text, encoding="utf-8")
 
 def _load(path, max_uncompressed_mb=None):
-    kwargs = {}
-    return read_workbook(path=path, source_path=path)
+    return read_workbook(path=path, source_path=path,
+                         max_uncompressed=int(max_uncompressed_mb) * 1024 * 1024 if max_uncompressed_mb else None)
+
+def _parse_cell(text):
+    try:
+        return parse_cell_address(text)
+    except ValueError as e:
+        raise InputError(f"Invalid cell reference {text!r}: {e}") from e
 
 def _engine_evaluate(workbook):
     from .engine.evaluator import Engine
@@ -44,7 +50,7 @@ def _sheet_for(workbook, sheet_name, cell_str):
 def cmd_check(args):
     paint = Paint(use_color(args.no_color))
     _check_output_paths(args.workbook, [args.json, args.html])
-    wb = _load(args.workbook)
+    wb = _load(args.workbook, getattr(args, 'max_uncompressed_mb', None))
     if args.max_cells is not None and wb.total_cells > args.max_cells:
         raise LimitError(f"Workbook has {wb.total_cells} cells; limit is {args.max_cells}")
     if args.max_formulas is not None and wb.formula_count > args.max_formulas:
@@ -72,7 +78,7 @@ def cmd_trace(args):
     paint = Paint(use_color(args.no_color))
     _check_output_paths(args.workbook, [args.json])
     wb = _load(args.workbook)
-    sheet_name, row, col = parse_cell_address(args.cell)
+    sheet_name, row, col = _parse_cell(args.cell)
     sheet_name = _sheet_for(wb, sheet_name, args.cell)
     if sheet_name not in wb.sheet_by_name:
         raise InputError(f"Sheet not found: {sheet_name}")
@@ -103,12 +109,12 @@ def cmd_break(args):
                 piece = piece.strip()
                 if not piece:
                     continue
-                sn, r, c = parse_cell_address(piece)
+                sn, r, c = _parse_cell(piece)
                 sn = _sheet_for(wb, sn, piece)
                 explicit.append((sn, r, c))
     focus_key = None
     if args.focus:
-        sn, r, c = parse_cell_address(args.focus)
+        sn, r, c = _parse_cell(args.focus)
         sn = _sheet_for(wb, sn, args.focus)
         focus_key = (sn, r, c)
     from .engine.breaks import find_breaks
@@ -136,7 +142,7 @@ def cmd_compile(args):
     eng, res = _engine_evaluate(wb)
     outputs = []
     for cs in cells:
-        sn, r, c = parse_cell_address(cs)
+        sn, r, c = _parse_cell(cs)
         sn = _sheet_for(wb, sn, cs)
         outputs.append((sn, r, c))
     from .compile.codegen import compile_cells, verify_compiled
@@ -243,6 +249,10 @@ def main(argv=None):
         return _err_exit(e.message, e.exit_code, debug=debug, exc=e)
     except BrokenPipeError:
         return 0
+    except ValueError as e:
+        return _err_exit(str(e), EXIT_INPUT, debug=debug, exc=e)
+    except OSError as e:
+        return _err_exit(f"Cannot read or write file: {e}", EXIT_INPUT, debug=debug, exc=e)
     except Exception as e:
         return _err_exit(f"Internal error: {e}", EXIT_INTERNAL, debug=debug, exc=e)
 

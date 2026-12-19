@@ -950,11 +950,13 @@ def _asdate(serial):
     return _date(y, m, d)
 @_reg("WEEKDAY")
 def _weekday(a, *rest):
-    dt = _asdate(_ser(a)); rt = int(_num(rest[0])) if rest else 1
-    if rt == 1: return float((dt.weekday() + 1) % 7 + 1)
-    if rt == 2: return float(dt.weekday() + 1)
-    if rt == 3: return float(dt.weekday())
-    if 11 <= rt <= 17: return float((dt.weekday() - (rt - 11)) % 7 + 1)
+    s = _ser(a); rt = int(_num(rest[0])) if rest else 1
+    # 1900-system serial arithmetic (serial 1 = Sunday; fake day absorbs shift).
+    sun0 = (int(_math.floor(s)) - 1) % 7; mon0 = (sun0 + 6) % 7
+    if rt == 1: return float(sun0 + 1)
+    if rt == 2: return float(mon0 + 1)
+    if rt == 3: return float(mon0)
+    if 11 <= rt <= 17: return float((mon0 - (rt - 11)) % 7 + 1)
     _err("#NUM!")
 def _dim(y, m):
     nxt = _date(y + 1, 1, 1) if m == 12 else _date(y, m + 1, 1)
