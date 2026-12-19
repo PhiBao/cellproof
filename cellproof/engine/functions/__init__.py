@@ -1,5 +1,5 @@
 """Function registry and shared helpers. Domain modules register here."""
-import math
+import math as _mth
 from ...model import Value, Kind
 from ..values import to_number, to_text, to_bool, compare, is_err, safe_number, wildcard_match, criteria_match
 from ...formula.ast import FuncCall  # noqa
@@ -155,7 +155,7 @@ def _round(args, ctx):
     p = int(d)
     factor = 10 ** p
     # Excel ROUND is half away from zero
-    return safe_number(math.floor(abs(n) * factor + 0.5) / factor * (1 if n >= 0 else -1))
+    return safe_number(_mth.floor(abs(n) * factor + 0.5) / factor * (1 if n >= 0 else -1))
 
 @register("POWER")
 def _power(args, ctx):
