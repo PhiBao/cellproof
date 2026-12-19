@@ -88,7 +88,7 @@ class Ref:
         if self.whole_row:
             cols = range(1, max_col + 1)
             return [(r, c) for r in range(min(self.r1, self.r2), max(self.r1, self.r2) + 1) if r <= max_row for c in cols]
-        if self.is_range:
+        if self.is_range or (self.r2 is not None and (self.r2 != self.r1 or self.c2 != self.c1)):
             r1, r2 = min(self.r1, self.r2), max(self.r1, self.r2)
             c1, c2 = min(self.c1, self.c2), max(self.c1, self.c2)
             r2 = min(r2, max_row) if max_row else r2
