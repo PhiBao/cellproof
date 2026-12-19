@@ -1,0 +1,39 @@
+{
+  "schema": "cellproof.corpus/v1",
+  "files": [
+    {
+      "file": "examples/real_model.xlsx",
+      "source_url": "https://github.com/bradbase/xlcalculator/blob/main/tests/resources/VDB.xlsx",
+      "source_repo": "https://github.com/bradbase/xlcalculator",
+      "license": "MIT (Copyright (c) 2020 Bradley van Ree; see docs/CORPUS.md)",
+      "sha256": "9f4926b350965d3d5191a0ecc01433834df0e2578225573fd9c49895ba7942fd",
+      "size_bytes": 36866,
+      "sheets": [
+        "Sheet1"
+      ],
+      "cells": 169,
+      "formulas": 128,
+      "cached_formulas": 128
+    },
+    {
+      "file": "examples/real_model_2.xlsx",
+      "source_url": "https://github.com/bradbase/xlcalculator/blob/main/tests/resources/BASES.xlsx",
+      "source_repo": "https://github.com/bradbase/xlcalculator",
+      "license": "MIT (Copyright (c) 2020 Bradley van Ree; see docs/CORPUS.md)",
+      "sha256": "ece0d36ff47584c78913f11db112b5f18d7c1f8c3a05018f88ac3f09c7a61260",
+      "size_bytes": 62419,
+      "sheets": [
+        "dec2",
+        "bin2",
+        "oct2",
+        "hex2",
+        "places",
+        "places-dec2",
+        "non-numeric"
+      ],
+      "cells": 3596,
+      "formulas": 3046,
+      "cached_formulas": 3046
+    }
+  ]
+}
