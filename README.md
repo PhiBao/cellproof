@@ -147,6 +147,8 @@ python3 -m unittest discover -s tests -v                         # full suite (o
   (`.env.example` documents this), no build step.
 - Exit codes: 0 PASS, 1 findings, 2 partial coverage, 3 invalid input/usage,
   4 internal error. See `docs/SUPPORTED.md`.
+- Scenario trace: `python3 -m cellproof trace examples/real_model.xlsx Sheet1!E2 --set Sheet1!B4=0`
+- Custom break values: `python3 -m cellproof break examples/real_model.xlsx --values 0,100`
 - `compile` overrides: `compute({"Sheet1!B4": 20})` or `compute({"B4": 20})`.
 
 ## Demo
@@ -180,7 +182,8 @@ report (`--html`) is a single self-contained file a judge can open offline.
   escaped HTML/JSON, safe generated code, never overwrite the input.
 - Permission model: local files only; no network, no secrets, no accounts.
 - Failure handling: controlled errors with documented exit codes; hostile
-  inputs never crash (fuzz-tested). See `proof/security_review.md`.
+  inputs never crash (fuzz-tested); the hostile corpus lives in
+  `tests/test_security_hostile.py` and `tests/test_fuzz_*.py`.
 
 ## Limitations and roadmap
 
@@ -188,7 +191,9 @@ report (`--html`) is a single self-contained file a judge can open offline.
   depreciation (SLN, DB, DDB, SYD, VDB) and TEXT. Modern dynamic arrays,
   `LET`/`LAMBDA`, `OFFSET`/`INDIRECT`, external links, macros (inventoried,
   never executed), Power Query, and array formulas are reported
-  unsupported/blocked. `compile` refuses any unsupported/volatile/cycle cone.
+  unsupported/blocked. `compile` refuses any unsupported/volatile/cycle cone. Generated modules embed
+  only a standalone runtime appendix and are self-verified against cached values
+  before `compile` reports PASS.
 - Whole-column/row references are bounded to the used area; finite ranges
   keep explicit bounds (capped at 1M cells). Read-only: Cellproof never
   writes back to `.xlsx`. Formats: `.xlsx`/`.xlsm` only (en-US formulas).

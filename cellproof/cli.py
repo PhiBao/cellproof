@@ -7,6 +7,7 @@ from .errors import InputError, LimitError, CellproofError, EXIT_INPUT, EXIT_INT
 from .xlsx.reader import read_workbook
 from .xlsx.refs import parse_cell_address
 from .report.console import Paint, use_color, block_check, block_break, block_trace, block_compile
+from .model import Value
 
 def _err_exit(msg, code=EXIT_INPUT, debug=False, exc=None):
     print(f"error: {msg}", file=sys.stderr)
@@ -35,10 +36,34 @@ def _parse_cell(text):
     except ValueError as e:
         raise InputError(f"Invalid cell reference {text!r}: {e}") from e
 
-def _engine_evaluate(workbook):
+def _engine_evaluate(workbook, overrides=None):
     from .engine.evaluator import Engine
     eng = Engine(workbook)
-    return eng, eng.evaluate()
+    return eng, eng.evaluate(overrides=overrides)
+
+def _parse_literal(text):
+    s = text.strip()
+    if s == "" or s.lower() in ("blank", "none", "null"):
+        return Value.blank()
+    if s.lower() == "true":
+        return Value.bool(True)
+    if s.lower() == "false":
+        return Value.bool(False)
+    try:
+        return Value.number(float(s))
+    except ValueError:
+        return Value.text(text)
+
+def _parse_set_args(items, wb):
+    overrides = {}
+    for item in items or []:
+        if "=" not in item:
+            raise InputError(f"--set expects CELL=VALUE, got {item!r}")
+        cell_s, val_s = item.split("=", 1)
+        sn, r, c = _parse_cell(cell_s.strip())
+        sn = _sheet_for(wb, sn, cell_s.strip())
+        overrides[(sn, r, c)] = _parse_literal(val_s)
+    return overrides
 
 def _sheet_for(workbook, sheet_name, cell_str):
     if sheet_name:
@@ -85,7 +110,8 @@ def cmd_trace(args):
     sh = wb.sheet_by_name[sheet_name]
     if (row, col) not in sh.cells:
         raise InputError(f"Cell not found: {args.cell}")
-    eng, res = _engine_evaluate(wb)
+    overrides = _parse_set_args(args.set, wb) if getattr(args, "set", None) else None
+    eng, res = _engine_evaluate(wb, overrides=overrides)
     from .engine.trace import trace_cell
     root, causes = trace_cell(eng, res, sheet_name, row, col, max_depth=args.max_depth)
     if root is None:
@@ -119,8 +145,19 @@ def cmd_break(args):
         focus_key = (sn, r, c)
     from .engine.breaks import find_breaks
     from .errors import break_exit_code
+    mutations = None
+    if getattr(args, "values", None):
+        tokens = []
+        for chunk in args.values:
+            tokens += [x.strip() for x in chunk.split(",") if x.strip() != ""]
+        mutations = []
+        for tok in tokens:
+            v = _parse_literal(tok)
+            label = "blank" if v.is_blank else ('"%s"' % v.data if v.kind.value == "text" else str(v.data))
+            mutations.append((label, v))
     findings, diags, stats = find_breaks(eng, res, explicit_inputs=explicit, focus=focus_key,
-                                         max_inputs=args.max_inputs, max_findings=args.max_findings)
+                                         max_inputs=args.max_inputs, max_findings=args.max_findings,
+                                         mutations=mutations)
     sys.stdout.write(block_break(wb, findings, diags, stats, args.workbook, paint))
     exit_code = break_exit_code(bool(findings), bool(diags))
     if args.json:
@@ -210,6 +247,7 @@ def build_parser():
     sp.add_argument("--focus", default=None)
     sp.add_argument("--max-inputs", type=int, default=200)
     sp.add_argument("--max-findings", type=int, default=20)
+    sp.add_argument("--values", action="append", default=None, help="Comma-separated custom mutation values (default: 0,-1,blank,1000000000000,x)")
     sp.add_argument("--json", dest="json", default=None)
     sp.add_argument("--html", dest="html", default=None)
     sp.add_argument("--no-color", action="store_true")
@@ -219,6 +257,7 @@ def build_parser():
     sp.add_argument("workbook")
     sp.add_argument("cell")
     sp.add_argument("--json", dest="json", default=None)
+    sp.add_argument("--set", action="append", default=None, help="Override an input cell for the scenario, e.g. Sheet1!B4=0 (repeatable)")
     sp.add_argument("--max-depth", type=int, default=12)
     sp.add_argument("--no-color", action="store_true")
     sp.set_defaults(func=cmd_trace)

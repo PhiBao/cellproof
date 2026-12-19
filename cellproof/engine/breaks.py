@@ -47,7 +47,7 @@ def discover_inputs(engine, explicit=None):
         inputs.append((sh_name, r, c))
     return inputs
 
-def find_breaks(engine, baseline, explicit_inputs=None, focus=None, max_inputs=200, max_findings=20):
+def find_breaks(engine, baseline, explicit_inputs=None, focus=None, max_inputs=200, max_findings=20, mutations=None):
     """baseline: EvaluationResult without overrides. Returns (findings, diagnostics, stats)."""
     wb = engine.wb
     inputs = discover_inputs(engine, explicit_inputs)
@@ -68,6 +68,7 @@ def find_breaks(engine, baseline, explicit_inputs=None, focus=None, max_inputs=2
         if is_error_value(res.value):
             baseline_errors[k] = res.value.data
     sh_by_name = wb.sheet_by_name
+    mut_list = mutations if mutations else MUTATIONS
     for (sh_name, r, c) in inputs:
         sh = sh_by_name[sh_name]
         cell = sh.cells.get((r, c))
@@ -75,7 +76,7 @@ def find_breaks(engine, baseline, explicit_inputs=None, focus=None, max_inputs=2
         original = cell and literal_value(cell)
         if original is None:
             original = Value.blank()
-        for label, trigger in MUTATIONS:
+        for label, trigger in mut_list:
             # Skip no-op mutation (trigger equals original for numbers/blank)
             if isinstance(original, Value) and original.kind is Kind.BLANK and trigger.kind is Kind.BLANK:
                 continue

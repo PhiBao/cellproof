@@ -92,7 +92,8 @@ before `:ss`.
 Compressed input 50 MB; total uncompressed 200 MB; 2,000 archive entries;
 100 MB per entry; 100:1 compression ratio. XML with DTD/ENTITY/DOCTYPE is
 rejected. Break-scan defaults: 200 inputs, 20 findings, mutations
-`0, -1, blank, 1e12, "x"`. Trace depth default 12.
+`0, -1, blank, 1e12, "x"` (override with `--values`). Trace depth default 12;
+`trace --set CELL=VALUE` evaluates a scenario override (e.g. `Sheet1!B4=0`).
 
 ## Compile templates
 
