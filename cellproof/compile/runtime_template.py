@@ -431,12 +431,12 @@ _FUNCS["VAR.P"] = lambda *a: _varp(_numbers(a), False)
 _FUNCS["STDEV.S"] = lambda *a: _safe(_math.sqrt(_varp(_numbers(a), True)))
 _FUNCS["STDEV.P"] = lambda *a: _safe(_math.sqrt(_varp(_numbers(a), False)))
 def _pairs(a1, a2):
-    x, y = _range_list(a1), _range_list(a2); out = []
-    for xv, yv in zip(x, y):
-        if isinstance(xv, _Error) or isinstance(yv, _Error): continue
-        try: xn, yn = _num(xv), _num(yv)
+    ys, xs = _range_list(a1), _range_list(a2); out = []
+    for yv, xv in zip(ys, xs):
+        if isinstance(yv, _Error) or isinstance(xv, _Error): continue
+        try: yn, xn = _num(yv), _num(xv)
         except _Raise: continue
-        out.append((yn, xn))  # (y, x) for SLOPE-style calls
+        out.append((yn, xn))  # (y from a1, x from a2)
     return out
 @_reg("CORREL")
 def _correl(a1, a2):
@@ -691,8 +691,6 @@ def _xlookup(key, look, ret, *rest):
             if _cmp(keys[i], key) == 0: idx = i; break
     elif mm == 1:
         cand = [i for i in range(len(keys)) if _cmp(keys[i], key) >= 0]
-        if cand: idx = min(cand, key=lambda i: _txt(keys[i]).upper() and i)
-        # pick smallest by comparison (scan)
         best = None
         for i in cand:
             if best is None or _cmp(keys[i], keys[best]) < 0: best = i

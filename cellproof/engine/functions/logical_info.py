@@ -33,7 +33,8 @@ def _one(args):
 @register("ISBLANK")
 def _isblank(args, ctx):
     v = _one(args)
-    if isinstance(v, Value): return v
+    if isinstance(v, Value) and v.kind is Kind.ERROR:
+        return Value.bool(False)
     return Value.bool(isinstance(v, Value) and v.kind is Kind.BLANK)
 
 def _is(kind_pred):

@@ -370,6 +370,25 @@ class Engine:
             if is_err(vs) and vs.data == "#N/A":
                 return self._eval(node.args[1], ctx)
             return v
+        if name in ("ROW", "COLUMN"):
+            if not node.args or node.args[0] is None:
+                return Value.number(float(ctx.row if name == "ROW" else ctx.col))
+            a = node.args[0]
+            if isinstance(a, RefNode):
+                return Value.number(float(a.row if name == "ROW" else a.col))
+            if isinstance(a, RangeNode):
+                sh = a.sheet or ctx.sheet
+                sheet = self.wb.sheet_by_name.get(sh)
+                if sheet is None:
+                    return Value.error("#REF!")
+                ref = A1Ref(sheet=sh, r1=a.r1, c1=a.c1, r2=a.r2, c2=a.c2, whole_col=a.whole_col, whole_row=a.whole_row)
+                cells = ref.bounded(sheet.max_row, sheet.max_col)
+                if not cells:
+                    return Value.error("#REF!")
+                if name == "ROW":
+                    return Value.number(float(min(r for r, _ in cells)))
+                return Value.number(float(min(c for _, c in cells)))
+            return Value.error("#VALUE!")
         if name == "CHOOSE":
             if len(node.args) < 2:
                 return Value.error("#VALUE!")
