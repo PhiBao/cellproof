@@ -73,7 +73,11 @@ class Engine:
         self.diagnostics = list(workbook.diagnostics)
         self._parse_all()
         self.deps, self.rev_deps, self.order, self.cycle_cells, self.formula_keys = build_graph(workbook)
-        from .functions import REGISTRY
+        from .functions import REGISTRY, load_all
+        try:
+            load_all()
+        except ImportError:
+            pass
         self.registry = REGISTRY
 
     def _parse_all(self):

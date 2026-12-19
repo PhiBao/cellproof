@@ -89,15 +89,15 @@ class Ref:
             cols = range(1, max_col + 1)
             return [(r, c) for r in range(min(self.r1, self.r2), max(self.r1, self.r2) + 1) if r <= max_row for c in cols]
         if self.is_range or (self.r2 is not None and (self.r2 != self.r1 or self.c2 != self.c1)):
+            # Finite ranges keep their explicit bounds (e.g. COUNTBLANK(A1:A5)
+            # counts blanks beyond the used area). Only whole-column/row refs
+            # are bounded to the used area (documented limitation).
             r1, r2 = min(self.r1, self.r2), max(self.r1, self.r2)
             c1, c2 = min(self.c1, self.c2), max(self.c1, self.c2)
-            r2 = min(r2, max_row) if max_row else r2
-            c2 = min(c2, max_col) if max_col else c2
-            # If bounds are zero (empty sheet), fall back to full range capped.
-            if max_row == 0:
-                r2 = min(max(self.r1, self.r2), 10000)
-            if max_col == 0:
-                c2 = min(max(self.c1, self.c2), 1000)
+            if (r2 - r1 + 1) * (c2 - c1 + 1) > 1_000_000:
+                # Safety cap for hostile huge finite ranges: fall back to used bounds.
+                r2 = min(r2, max_row) if max_row else min(r2, 10000)
+                c2 = min(c2, max_col) if max_col else min(c2, 1000)
             return [(r, c) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
         return [(self.r1, self.c1)]
 
