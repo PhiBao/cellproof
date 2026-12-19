@@ -99,4 +99,7 @@ rejected. Break-scan defaults: 200 inputs, 20 findings, mutations
 
 `compile` emits standalone Python for cones using all supported functions above
 (including `TEXT` and depreciation); any unsupported/volatile/cycle cone is
-refused loudly (exit 2, no files written) rather than approximated.
+refused loudly (exit 2, no files written) rather than approximated. Before
+reporting PASS it verifies the generated module against cached values and runs
+`--stress N` (default 50, 0 disables) deterministic randomized input-override
+scenarios comparing compiled output with the engine.

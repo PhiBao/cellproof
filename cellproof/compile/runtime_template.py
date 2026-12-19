@@ -123,6 +123,8 @@ def _cmp(a, b):
     a = _scalar(a); b = _scalar(b)
     if isinstance(a, _Error): raise _Raise(a.code)
     if isinstance(b, _Error): raise _Raise(b.code)
+    if a is None and b is None:
+        return 0
     a, b = _adapt_blank(a, b)
     ra, rb = _rank(a), _rank(b)
     if ra != rb:
@@ -709,7 +711,7 @@ def _xlookup(key, look, ret, *rest):
     else:
         _err("#VALUE!")
     if idx is None:
-        if rest: return rest[0]
+        if rest and rest[0] is not None: return rest[0]
         _err("#N/A")
     if isinstance(ret, list):
         flat = [x for row in ret for x in row] if ret and isinstance(ret[0], list) else ret

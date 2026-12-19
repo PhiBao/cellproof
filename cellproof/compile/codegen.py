@@ -446,6 +446,7 @@ def compile_cells(workbook, engine, eval_result, outputs):
         if cell is not None and cell.formula is not None:
             detail.append((cell.ref, cell.formula, cell.cached))
     result.cone_detail = detail
+    result.cone_cells = cone_sorted
     result.output_refs = out_refs
     result.input_cells = [(s, r, c) for (s, r, c) in cone_sorted if (workbook.sheet_by_name[s].cells.get((r, c)) is not None and workbook.sheet_by_name[s].cells[(r, c)].formula is None)]
     return result
@@ -487,3 +488,88 @@ def verify_compiled(module_path, cone_detail):
             if got != cached.data:
                 mismatches.append(f"{ref} (={formula}): compiled={got!r} cached={cached.data!r}")
     return mismatches
+
+def stress_verify(workbook, engine, result, module_path, scenarios=50):
+    """Differential stress check: run the generated standalone module and the
+    engine on deterministic randomized input overrides; compare every cone cell.
+    Returns (mismatches, scenarios_run)."""
+    import importlib.util, random
+    from ..model import Value, Kind, literal_value
+    spec = importlib.util.spec_from_file_location("_cellproof_stress_module", str(module_path))
+    mod = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(mod)
+    except Exception as e:
+        return [f"generated module failed to load: {type(e).__name__}: {e}"], 0
+    cone = getattr(result, "cone_cells", None)
+    if not cone:
+        return [], 0
+    input_cells = getattr(result, "input_cells", [])
+    sheet_index = {s.name: i for i, s in enumerate(workbook.sheets)}
+    # deterministic seed from workbook structure
+    seed = 20261219
+    for s, r, c in cone:
+        seed = (seed * 131 + r * 17 + c * 7 + sheet_index.get(s, 0)) % (2**31 - 1)
+    rng = random.Random(seed)
+    pool = [Value.number(0), Value.number(-1), Value.number(1), Value.number(10),
+            Value.number(100), Value.number(0.5), Value.blank(), Value.text("x"), Value.bool(True)]
+    mismatches = []
+    scenarios_run = 0
+    for scenario in range(scenarios):
+        ov_coord = {}
+        ov_mod = {}
+        for (s, r, c) in input_cells:
+            if rng.random() < 0.6:
+                v = rng.choice(pool)
+                ov_coord[(s, r, c)] = v
+                sh = workbook.sheet_by_name[s]
+                cell = sh.cells.get((r, c))
+                ref = cell.ref if cell else f"{s}!{format_cell(r, c)}"
+                if v.kind is Kind.BLANK:
+                    pyv = None
+                elif v.kind is Kind.NUMBER:
+                    pyv = float(v.data)
+                elif v.kind is Kind.TEXT:
+                    pyv = v.data
+                elif v.kind is Kind.BOOL:
+                    pyv = bool(v.data)
+                else:
+                    pyv = v.data
+                ov_mod[ref] = pyv
+        try:
+            er = engine.evaluate(overrides=ov_coord)
+            mv = mod.compute_all(ov_mod)
+        except Exception as e:
+            mismatches.append(f"scenario {scenario}: runtime failure {type(e).__name__}: {e}")
+            break
+        scenarios_run += 1
+        for (s, r, c) in cone:
+            sh = workbook.sheet_by_name[s]
+            cell = sh.cells.get((r, c))
+            if cell is None or cell.formula is None:
+                continue
+            ref = cell.ref
+            want = er.results[(s, r, c)].value
+            got = mv.get(ref, "<missing>")
+            ok = True
+            if want.kind is Kind.ERROR:
+                ok = getattr(got, "code", None) == want.data
+            elif want.kind is Kind.NUMBER:
+                try:
+                    gv = float(got)
+                    ok = abs(gv - want.data) <= max(1e-9, 1e-9 * max(abs(gv), abs(want.data)))
+                except Exception:
+                    ok = False
+            elif want.kind is Kind.TEXT:
+                ok = got == want.data
+            elif want.kind is Kind.BOOL:
+                ok = got == want.data
+            elif want.kind is Kind.BLANK:
+                ok = got is None
+            if not ok:
+                mismatches.append(f"scenario {scenario}: {ref} (={cell.formula}) compiled={got!r} engine={want!r}")
+                if len(mismatches) >= 20:
+                    break
+        if len(mismatches) >= 20:
+            break
+    return mismatches, scenarios_run

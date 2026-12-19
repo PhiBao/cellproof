@@ -21,5 +21,14 @@ class TestCompileCli(unittest.TestCase):
             bad = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", td2], capture_output=True, text=True, timeout=60)
             self.assertNotEqual(bad.returncode, 0, "perturbed expectation must fail generated tests")
 
+    def test_stress_verification(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "model.py")
+            r = subprocess.run([sys.executable, "-m", "cellproof", "compile", "examples/real_model.xlsx",
+                                "--cell", "Sheet1!D11", "--out", out, "--stress", "10"],
+                               capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("Stress-verified: 10", r.stdout)
+
 if __name__ == "__main__":
     unittest.main()

@@ -150,6 +150,9 @@ python3 -m unittest discover -s tests -v                         # full suite (o
 - Scenario trace: `python3 -m cellproof trace examples/real_model.xlsx Sheet1!E2 --set Sheet1!B4=0`
 - Custom break values: `python3 -m cellproof break examples/real_model.xlsx --values 0,100`
 - `compile` overrides: `compute({"Sheet1!B4": 20})` or `compute({"B4": 20})`.
+- `compile` self-verifies the generated module against Excel cached values, then
+  runs `--stress N` (default 50) randomized input-override scenarios comparing
+  the compiled module with the engine; it fails loudly if any scenario diverges.
 
 ## Demo
 

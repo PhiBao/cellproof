@@ -86,7 +86,7 @@ class TestCompileDifferential(unittest.TestCase):
             with open(x, "wb") as fh:
                 fh.write(build_xlsx({"S": cells2}))
             out = os.path.join(td, "model.py")
-            args = [sys.executable, "-m", "cellproof", "compile", x, "--out", out]
+            args = [sys.executable, "-m", "cellproof", "compile", x, "--out", out, "--stress", "20"]
             for i in range(len(FORMULAS)):
                 args += ["--cell", f"S!H{i+1}"]
             r = subprocess.run(args, capture_output=True, text=True, timeout=120)

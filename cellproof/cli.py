@@ -182,7 +182,7 @@ def cmd_compile(args):
         sn, r, c = _parse_cell(cs)
         sn = _sheet_for(wb, sn, cs)
         outputs.append((sn, r, c))
-    from .compile.codegen import compile_cells, verify_compiled
+    from .compile.codegen import compile_cells, verify_compiled, stress_verify
     from .compile.tests_gen import generate_tests
     result = compile_cells(wb, eng, res, outputs)
     out_labels = [wb.sheet_by_name[s].cells[(r, c)].ref if (r, c) in wb.sheet_by_name[s].cells else f"{s}!{r},{c}" for s, r, c in outputs]
@@ -212,10 +212,31 @@ def cmd_compile(args):
             print(f"  {m}")
         print("")
         return 1
+    stress_n = getattr(args, "stress", 50)
+    if stress_n and stress_n > 0:
+        mism, ran = stress_verify(wb, eng, result, args.out, scenarios=stress_n)
+        if mism:
+            for p in (args.out, tests_path):
+                try:
+                    os.unlink(p)
+                except OSError:
+                    pass
+            print("Cellproof compile")
+            print("")
+            print(f"FAIL — stress verification failed ({len(mism)} mismatch(es) in {ran} scenario(s)); no files kept:")
+            for m in mism[:20]:
+                print(f"  {m}")
+            print("")
+            return 1
+        result.stress_scenarios = ran
     sys.stdout.write(block_compile(result, out_labels, args.out, tests_path, paint))
+    if getattr(result, "stress_scenarios", 0):
+        print(f"Stress-verified: {result.stress_scenarios} randomized input scenarios match the engine.")
     if args.json:
         from .report.json_report import compile_report
-        _write_json(args.json, compile_report(result, out_labels, args.out, tests_path))
+        rep = compile_report(result, out_labels, args.out, tests_path)
+        rep["stress_scenarios"] = getattr(result, "stress_scenarios", 0)
+        _write_json(args.json, rep)
     return 0
 
 class _Parser(argparse.ArgumentParser):
@@ -267,6 +288,7 @@ def build_parser():
     sp.add_argument("--cell", action="append", required=True, help="Output cell, e.g. Sheet1!D42 (repeatable)")
     sp.add_argument("--out", required=True)
     sp.add_argument("--tests", default=None)
+    sp.add_argument("--stress", type=int, default=50, help="Differential stress scenarios for the generated module (0 disables; default 50)")
     sp.add_argument("--json", dest="json", default=None)
     sp.add_argument("--no-color", action="store_true")
     sp.set_defaults(func=cmd_compile)
