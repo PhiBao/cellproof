@@ -134,7 +134,7 @@ and the module docstrings under `cellproof/`.
 ## Running
 
 ```bash
-python3 -m cellproof check  examples/real_model.xlsx            # exit 2 PARTIAL expected here
+python3 -m cellproof check  examples/real_model.xlsx            # exit 0 PASS (128/128)
 python3 -m cellproof check  examples/real_model.xlsx --html report.html --json report.json
 python3 -m cellproof break  examples/real_model.xlsx             # exit 1 (findings) expected here
 python3 -m cellproof trace  examples/real_model.xlsx Sheet1!E2

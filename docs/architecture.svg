@@ -15,7 +15,7 @@
 <rect x="586" y="120" width="150" height="64" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
 <text x="602" y="148" font-weight="700">Parser + graph</text><text x="602" y="168" fill="#5B6670">AST, deps, cycles</text>
 <rect x="766" y="120" width="150" height="64" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
-<text x="782" y="148" font-weight="700">Evaluator</text><text x="782" y="168" fill="#5B6670">138 Excel functions</text>
+<text x="782" y="148" font-weight="700">Evaluator</text><text x="782" y="168" fill="#5B6670">143 Excel functions</text>
 <rect x="946" y="120" width="138" height="64" fill="#E9EDF1" stroke="#14181A" stroke-width="1.5"/>
 <text x="962" y="148" font-weight="700">Results</text><text x="962" y="168" fill="#5B6670">values + statuses</text>
 </g>
