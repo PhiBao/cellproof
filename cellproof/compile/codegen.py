@@ -208,6 +208,114 @@ def _ast_issues(node, cur_sheet, workbook):
                 pass
     return out
 
+
+_RUNTIME_CACHE = None
+
+def _runtime_slice(used_text):
+    """Return only the runtime top-level blocks needed by generated formula code."""
+    global _RUNTIME_CACHE
+    import ast, re as _re
+    if _RUNTIME_CACHE is None:
+        src = Path(__file__).with_name("runtime_template.py").read_text(encoding="utf-8")
+        lines = src.splitlines()
+        tree = ast.parse(src)
+        blocks = []  # (start_line, end_line, source, defined_names, registry_names, ident_refs)
+        def seg(start, end):
+            return "\n".join(lines[start-1:end])
+        for node in tree.body:
+            if isinstance(node, ast.Import) or isinstance(node, ast.ImportFrom):
+                continue  # imports handled separately
+            start = min([d.lineno for d in node.decorator_list] + [node.lineno]) if hasattr(node, "decorator_list") else node.lineno
+            end = node.end_lineno
+            src_seg = seg(start, end)
+            defs = set()
+            regs = set()
+            if isinstance(node, ast.FunctionDef):
+                defs.add(node.name)
+                for d in node.decorator_list:
+                    if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "_reg" and d.args and isinstance(d.args[0], ast.Constant):
+                        regs.add(str(d.args[0].value))
+            elif isinstance(node, ast.ClassDef):
+                defs.add(node.name)
+            elif isinstance(node, ast.Assign):
+                tgt = node.targets[0]
+                if isinstance(tgt, ast.Name):
+                    defs.add(tgt.id)
+                elif isinstance(tgt, ast.Subscript) and isinstance(tgt.value, ast.Name) and tgt.value.id == "_FUNCS" and isinstance(tgt.slice, ast.Constant):
+                    regs.add(str(tgt.slice.value))
+            elif isinstance(node, ast.For):
+                # math registration loop
+                if node.lineno == 293 or (node.lineno == 293):
+                    pass
+            refs = set(_re.findall(r"[A-Za-z_][A-Za-z0-9_]*", src_seg))
+            blocks.append({"start": start, "end": end, "src": src_seg, "defs": defs, "regs": regs, "refs": refs, "node": node, "lineno": node.lineno})
+        # Map math registration loop (for _n, _f in ...) to its registry names
+        for b in blocks:
+            if isinstance(b["node"], ast.For):
+                b["regs"].update({"ACOS", "ASIN", "ATAN", "COS", "SIN", "TAN", "EXP"})
+        _RUNTIME_CACHE = {"src": src, "lines": lines, "blocks": blocks, "header": "\n".join(lines[:5])}
+    cache = _RUNTIME_CACHE
+    blocks = cache["blocks"]
+    # Map names to blocks
+    def_by_name = {}
+    reg_by_name = {}
+    for i, b in enumerate(blocks):
+        for n in b["defs"]:
+            def_by_name.setdefault(n, i)
+        for n in b["regs"]:
+            reg_by_name.setdefault(n, i)
+    # Direct helper names / registry calls used in generated formula lines
+    used = set(_re.findall(r"_call\('([^']+)'", used_text))
+    used |= set(_re.findall(r"[A-Za-z_][A-Za-z0-9_]*", used_text))
+    # Always include core _FUNCS/_call/_reg if any function/helper needed
+    used |= {"_Error", "_Raise", "_err", "_safe", "_num", "_txt", "_bool", "_scalar", "_cmp", "_adapt_blank", "_rank"}
+    if "_call(" in used_text:
+        used |= {"_call", "_FUNCS"}
+    selected = set()
+    queue = list(used)
+    seen = set()
+    while queue:
+        name = queue.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        idxs = []
+        if name in reg_by_name:
+            idxs.append(reg_by_name[name])
+        if name in def_by_name:
+            idxs.append(def_by_name[name])
+        for idx in idxs:
+            if idx in selected:
+                continue
+            selected.add(idx)
+            b = blocks[idx]
+            for r in b["refs"]:
+                if r not in seen:
+                    queue.append(r)
+    # If any decorated block selected, ensure _reg included
+    if any(blocks[i]["regs"] and isinstance(blocks[i]["node"], ast.FunctionDef) for i in selected):
+        if "_reg" in def_by_name:
+            idx = def_by_name["_reg"]
+            if idx not in selected:
+                selected.add(idx)
+                for r in blocks[idx]["refs"]:
+                    if r in def_by_name:
+                        selected.add(def_by_name[r])
+    # Always include _FUNCS assignment if any registry blocks selected
+    if any(blocks[i]["regs"] for i in selected) and "_FUNCS" in def_by_name:
+        selected.add(def_by_name["_FUNCS"])
+    # Include _MONTHS init loop if _MONTHS selected (for loop references _MONTHS)
+    if "_MONTHS" in used:
+        for i, b in enumerate(blocks):
+            if isinstance(b["node"], ast.For) and "_MONTHS" in b["refs"]:
+                selected.add(i)
+    out = [cache["header"], ""]
+    for i in sorted(selected):
+        b = blocks[i]
+        out.append(b["src"])
+        out.append("")
+    return "\n".join(out)
+
 def compile_cells(workbook, engine, eval_result, outputs):
     """outputs: list of (sheet,row,col). Returns CompileResult (module_text empty if blocking)."""
     result = CompileResult(outputs=[f"{s}!{r},{c}" for s, r, c in outputs])
@@ -324,8 +432,9 @@ def compile_cells(workbook, engine, eval_result, outputs):
     out_refs = [(workbook.sheet_by_name[s].cells[(r, c)].ref if (r, c) in workbook.sheet_by_name[s].cells else f"{s}!{format_cell(r,c)}") for (s, r, c) in outputs]
     lines.append(f"    return {{k: _all[k] for k in {out_refs!r}}}")
     lines.append("")
-    lines.append("# --- Standalone runtime appendix (helpers used above; stdlib only) ---")
-    lines.append(runtime_src.rstrip())
+    lines.append("# --- Standalone runtime appendix (only helpers used by this module; stdlib only) ---")
+    formula_text = "\n".join(lines)
+    lines.append(_runtime_slice(formula_text))
     lines.append("")
     module_text = "\n".join(lines) + "\n"
     result.module_text = module_text
