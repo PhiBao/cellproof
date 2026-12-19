@@ -15,7 +15,7 @@ class TestDocs(unittest.TestCase):
                 continue
             self.assertTrue(os.path.exists(link), f"broken link {link}")
 
-    def test_supported_lists_138(self):
+    def test_supported_lists_143(self):
         from cellproof.engine.functions import load_all, REGISTRY
         load_all()
         specials = {"IF", "IFS", "IFERROR", "IFNA", "CHOOSE"}

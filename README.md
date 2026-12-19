@@ -1,11 +1,12 @@
 # Cellproof
 
-**Prove the spreadsheet.** Cellproof recalculates any Excel workbook offline, finds the inputs that break it, and compiles an output cell into a standalone, tested Python module.
+Prove the spreadsheet. Cellproof recalculates any Excel workbook offline, finds the input that breaks it, and compiles an output cell into a standalone, tested Python module.
 
-Discipline: **Precision** · Code Olympics Winter Championship 2026
+Discipline: Precision, Code Olympics Winter Championship 2026
 
-- Build (no install, no keys, offline): `https://github.com/PhiBao/cellproof`
-- Requires: Python 3.10+ only (standard library; zero dependencies)
+- Build and source: https://github.com/PhiBao/cellproof
+- Demo video: [docs/demo.mp4](docs/demo.mp4) ([subtitles](docs/demo.srt))
+- Runs offline with Python 3.10+ only. No install, no API keys, no network.
 
 ## Try it in 60 seconds
 
@@ -18,208 +19,112 @@ python3 -m unittest test_model -v
 python3 -m unittest discover -s tests -v
 ```
 
-Expected: `check` prints **PASS** (exit 0) — all 128 formula cells match Excel's
-cached values, including VDB/SLN/DB depreciation. `break` prints **FAIL**
-(exit 1) with a real finding: `Sheet1!B4 = 0` breaks 65 cells. `compile`
-prints **PASS** and the generated tests pass. Full hashes and counts: [`proof/parity_report.md`](proof/parity_report.md),
-[`proof/break_report.md`](proof/break_report.md),
-[`proof/generated/model.py`](proof/generated/model.py),
-[`proof/generated/test_model.py`](proof/generated/test_model.py),
-[`docs/CORPUS.md`](docs/CORPUS.md).
+What you should see:
 
-## Product
+- `check` prints PASS and exits 0. All 128 formula cells match Excel's cached values, including VDB, SLN, and DB depreciation.
+- `break` prints FAIL and exits 1. Setting `Sheet1!B4` to 0 breaks 65 downstream cells, starting at `Sheet1!E2` with `#DIV/0!`.
+- `compile` prints PASS, generates `model.py` and `test_model.py`, verifies the module against Excel's cached values, and passes 50 randomized stress scenarios.
+- The full test suite runs 125 tests in about three seconds.
 
-- **What:** an offline spreadsheet proof CLI. It reads `.xlsx`/`.xlsm`,
-  recalculates every formula from scratch (no Excel, no LibreOffice, no
-  dependencies), verifies against Excel's saved cached values, traces errors
-  to root causes, scans input cells for single values that break downstream
-  formulas, and compiles an output cell's dependency cone into readable
-  standalone Python with generated `unittest` tests.
-- **Who:** a data engineer, analyst, or risk/FP&A engineer who inherited a
-  critical workbook that must be tested, versioned, or run in a pipeline
-  without Excel.
-- **Problem:** business logic lives in spreadsheets with no tests, no
-  diffable code, silent errors, and stale cached values. Manual
-  re-implementation is error-prone; headless Excel is heavy; audit tools are
-  static or closed.
-- **Value:** turn an untestable workbook into a proof report, a minimal break
-  trigger, and tested Python — in one local command.
-- **Why now:** `.xlsx` is still the modelling surface, while data teams
-  expect everything to be testable code; AI-generated spreadsheets increase
-  unreviewed formulas. Cached values inside real `.xlsx` files make
-  automated parity proof practical offline.
-- **Key insight:** the workbook already contains an oracle — Excel's cached
-  values. Cellproof checks its own from-scratch engine against that oracle on
-  real files the team did not author, and fails loudly everywhere else.
+Proof files: [proof/parity_report.md](proof/parity_report.md), [proof/break_report.md](proof/break_report.md), [proof/generated/model.py](proof/generated/model.py), [proof/generated/test_model.py](proof/generated/test_model.py), and [docs/CORPUS.md](docs/CORPUS.md).
 
-## User experience
+## How it works
 
-- **Primary workflow:** `check` (verify) -> `trace <cell>` (why) ->
-  `break` (what breaks it) -> `compile --cell` (ship it as tested Python).
-- **Activation moment:** the first `check` on a real model prints a verdict
-  with counts a judge can recount against Excel.
-- **Standout moment:** `break` on the bundled real workbook finds that
-  setting `Sheet1!B4` (life = 10) to 0 breaks 22 downstream cells through
-  `E2 = 100%/B4`, propagating through 65 cells including every depreciation column.
-- **Differentiation:** proof + break-scan + standalone code generation in one
-  zero-dependency CLI. Console, versioned JSON, and a self-contained HTML
-  report (no external requests) for sharing.
+![How Cellproof proves a workbook](docs/architecture.svg)
 
-## Innovation
+Cellproof reads a workbook the way a spreadsheet application would, then recomputes every formula with its own engine. The engine covers 143 functions and uses the same value rules as Excel: coercion, comparison order, error propagation, and the 1900 date system with its leap-day bug. Each result is compared with the value Excel stored in the file. If a cell cannot be computed, it is marked unsupported, blocked, volatile, or cyclic, and it never counts as a match.
 
-- Not "another Excel library": the product is verification, hostile-input
-  discovery, and compilation. The engine is from scratch (secure OOXML
-  reader, formula parser, dependency graph, Excel-compatible evaluator) so
-  the proof is honest: unsupported constructs become `#UNSUPPORTED!` /
-  `#BLOCKED!` with diagnostics, never silent wrong numbers.
-- Break-scan is deterministic single-input mutation with ranking, not
-  random fuzzing: a judge can re-run it and get the identical trigger.
-- Generated modules are standalone (stdlib only, no `cellproof` import, no
-  `eval`) with `compute()` / `compute_all()` and generated tests asserting
-  the cone against Excel's cached values.
+![Compiling one output cell](docs/flow.svg)
 
-## Hackathon relevance
+Compilation takes one output cell and its dependency cone. If the cone contains anything Cellproof cannot reproduce faithfully, it refuses and writes no files. Otherwise it emits a readable Python module with generated tests. Before reporting PASS, it checks the module against cached values and runs 50 deterministic input scenarios against the engine.
 
-- **Discipline: Precision.** The brief asks for a parser/calculator where
-  being right matters, a one-command test suite, named edge cases, and loud
-  failure on hostile input. Cellproof ships exactly that test suite
-  (`python3 -m unittest discover -s tests -v`) plus fuzz/security tests.
-- **Partner prizes:** none exist in this event; no forced integrations.
-- **Functionality (30%):** one-command run from a clean clone, no install,
-  no keys; real-workbook commands above.
-- **Discipline Mastery (30%):** correctness under hostile input (zip bombs,
-  DTD entities, cycles, huge ranges, malformed formulas) and test coverage
-  named in this README and [`docs/SUPPORTED.md`](docs/SUPPORTED.md).
-- **Code Quality (20%):** small single-purpose stdlib modules with typed
-  data model, deterministic reports, comments explaining why.
-- **Innovation (20%):** cached-value parity proof on real workbooks +
-  deterministic break-input discovery + compile-to-tested-Python.
+## The problem it solves
 
-Prior art is acknowledged honestly: `xlcalculator`, `formulas`, `pycel`,
-`IronCalc`, `spreadsheet-auditor`, XLSX Cache Doctor, and the Rust project
-`recalc-engine/recalc-engine` also recalculate or audit spreadsheets.
-Cellproof differentiates on zero-dependency Python, break-scan, tested
-code generation, root-cause trace, and Precision hostile-input rigor in one
-offline CLI. (See `docs/SUPPORTED.md` for the exact supported set.)
+Critical business logic often lives in a spreadsheet that nobody can test. A model can look finished while a broken formula, a stale cached value, or an input that divides by zero sits inside it. Teams usually rewrite the logic by hand, run a full spreadsheet application headlessly, or rely on static audit tools that never recalculate the file.
 
-## Provenance
+Cellproof gives that logic a proof and a path into code. You point it at a workbook you inherited, see whether the formulas match Excel's saved results, find the input that breaks the model, and compile the output you care about into Python with tests. It is built for data engineers, analysts, and risk teams who need to trust a workbook before it goes into a pipeline or a report.
 
-- All project code was written during the hackathon window (18–21 Dec 2026)
-  as an AI-assisted build: discovery, specification, and code were produced
-  with the OpenCode AI coding agent under founder direction, with
-  founder approval gates at direction (Gate 1) and build-package (Gate 2)
-  before coding started. The initial agent session landed the task-by-task
-  commits quickly inside the window; review-driven fixes followed over the
-  next day (see commit history). The team member submitting must be able to
-  explain every part; the architecture in `docs/` and modular layout support that.
-- Runtime dependencies: **none** (Python standard library only). No starter
-  kit code is included.
-- Reused (attributed, permissive license): two real Excel workbooks from the
-  MIT-licensed `xlcalculator` repository — see [`docs/CORPUS.md`](docs/CORPUS.md)
-  and `proof/corpus_manifest.json`. Everything else is new.
+## What it does
 
-## Architecture
+`check` recalculates the workbook and compares each formula cell with Excel's cached value. It prints a verdict, counts, and findings, and supports JSON and a self-contained HTML report.
 
-```
-xlsx (zip+XML) -> workbook model -> formula AST -> dependency graph
-  -> evaluator (143 functions) -> parity | trace | break-scan | compile
-  -> console / JSON / self-contained HTML
-```
+`trace` shows a cell's formula, value, precedents, and error origin. Add `--set Sheet1!B4=0` to inspect a scenario without editing the file.
 
-No backend, server, database, accounts, or network calls (see
-[`docs/architecture.svg`](docs/architecture.svg) and
-[`docs/flow.svg`](docs/flow.svg)). The workbook is untrusted input: archive
-and XML limits, DTD rejection, bounded ranges, escaped reports, and
-whitelisted code generation throughout. Full details: `docs/SUPPORTED.md`
-and the module docstrings under `cellproof/`.
+`break` mutates input cells with hostile values (0, -1, blank, 1e12, and text) and reports which input breaks which downstream cells. It is deterministic, so a finding can be reproduced exactly. `--values` accepts a custom list.
+
+`compile` turns an output cell's dependency cone into a standalone Python module with generated `unittest` tests. It uses only the Python standard library, imports nothing from Cellproof, and contains no `eval` or `exec`.
+
+## Proof on real files
+
+The proof runs on two Excel-authored workbooks the team did not create, committed with their MIT license and hashes in [docs/CORPUS.md](docs/CORPUS.md).
+
+| Workbook | Formula cells | Result |
+|---|---|---|
+| `examples/real_model.xlsx` (depreciation model) | 128 | 128 match, 0 mismatch, 0 unsupported |
+| `examples/real_model_2.xlsx` (number-base stress file) | 3,046 | 305 match, 0 mismatch, 2,741 unsupported conversion functions reported clearly |
+
+On `real_model.xlsx`, `Sheet1!B4 = 0` breaks 65 cells through `E2 = 100%/B4`. The compiled module for `Sheet1!D11` and `Sheet1!F7` passes its generated tests and 50 randomized input scenarios against the engine. The full suite has 125 tests covering every supported function, engine-versus-compiled differential checks, hostile archives, malformed formulas, fuzzing, and edge cases.
+
+## Hackathon fit
+
+Cellproof is entered in Precision. The brief asks for a parser or calculator where correctness matters, one command to run the tests, named edge cases, and clear failure on hostile input. The repository includes that test suite, the edge-case list in [docs/SUPPORTED.md](docs/SUPPORTED.md), and a real workbook proof.
+
+There are no partner prizes in this event, so no sponsor integrations were added.
 
 ## Running
 
 ```bash
-python3 -m cellproof check  examples/real_model.xlsx            # exit 0 PASS (128/128)
+python3 -m cellproof check  examples/real_model.xlsx
 python3 -m cellproof check  examples/real_model.xlsx --html report.html --json report.json
-python3 -m cellproof break  examples/real_model.xlsx             # exit 1 (findings) expected here
-python3 -m cellproof trace  examples/real_model.xlsx Sheet1!E2
+python3 -m cellproof break  examples/real_model.xlsx --max-findings 3
+python3 -m cellproof trace  examples/real_model.xlsx Sheet1!E2 --set Sheet1!B4=0
 python3 -m cellproof compile examples/real_model.xlsx --cell Sheet1!D11 --cell Sheet1!F7 --out model.py
-python3 -m unittest test_model -v                                # generated tests (after compile)
-python3 -m unittest discover -s tests -v                         # full suite (one command)
+python3 -m unittest test_model -v
+python3 -m unittest discover -s tests -v
 ```
 
-- Prerequisites: Python 3.10+. No `pip install`, no environment variables
-  (`.env.example` documents this), no build step.
-- Exit codes: 0 PASS, 1 findings, 2 partial coverage, 3 invalid input/usage,
-  4 internal error. See `docs/SUPPORTED.md`.
-- Scenario trace: `python3 -m cellproof trace examples/real_model.xlsx Sheet1!E2 --set Sheet1!B4=0`
-- Custom break values: `python3 -m cellproof break examples/real_model.xlsx --values 0,100`
-- `compile` overrides: `compute({"Sheet1!B4": 20})` or `compute({"B4": 20})`.
-- `compile` self-verifies the generated module against Excel cached values, then
-  runs `--stress N` (default 50) randomized input-override scenarios comparing
-  the compiled module with the engine; it fails loudly if any scenario diverges.
+Exit codes: 0 PASS, 1 findings, 2 partial coverage, 3 invalid input or usage, 4 internal error. See [docs/SUPPORTED.md](docs/SUPPORTED.md) for the exact function set, limits, and compile behavior.
 
-## Demo
-
-No deployment is needed (the event accepts a runnable build). From a fresh
-clone, run the quickstart above. Start with `check` on the real model,
-then `break`, then `compile Sheet1!D11 Sheet1!F7` and its generated tests. The HTML
-report (`--html`) is a single self-contained file a judge can open offline.
+Compiled modules expose `compute({"Sheet1!B4": 20})` and `compute_all()`. `compile` accepts `--stress N` (default 50, 0 disables) and fails if the compiled module diverges from the engine.
 
 ## Verification
 
-- **Implemented and real:** xlsx reader, formula parser, dependency graph,
-  evaluator (143 functions), parity vs Excel cached values, trace,
-  break-scan, compiler + generated tests, console/JSON/HTML reports.
-  Proof on real workbooks: [`proof/parity_report.md`](proof/parity_report.md)
-  (128/128 match, 0 mismatches on `real_model.xlsx`) and
-  [`proof/break_report.md`](proof/break_report.md).
-- **Live/onchain:** not applicable (no deployment, no chain). All processing
-  is local and offline.
-- **Mocked/simulated:** none in the core claim. Synthetic workbooks in
-  `tests/` are labeled test fixtures for edge cases; the shipped proof runs
-  on the committed real corpus above. Nothing is stubbed: `--help` has no
-  fake commands, and unsupported cells are labeled, never faked as computed.
+Implemented and real: xlsx reader, formula parser, dependency graph, 143-function evaluator, parity check, trace, break scan, compiler, generated tests, stress verification, and console, JSON, and HTML reports.
+
+Not applicable: live deployment and onchain state. All processing is local and offline.
+
+No mocked behavior in the core claim. Synthetic workbooks in `tests/` are labeled test fixtures for edge cases. The shipped proof runs on the committed real workbooks. Unsupported cells are reported as unsupported and never counted as matches.
 
 ## Security and reliability
 
-- Threat model: workbook files are untrusted (zip bombs, XML entities,
-  formula bombs, malicious strings, output-path collisions). Mitigations:
-  archive/XML/size limits, DTD rejection, no extraction to disk, AST-only
-  evaluation (no `eval`), whitelisted function dispatch, bounded ranges,
-  escaped HTML/JSON, safe generated code, never overwrite the input.
-- Permission model: local files only; no network, no secrets, no accounts.
-- Failure handling: controlled errors with documented exit codes; hostile
-  inputs never crash (fuzz-tested); the hostile corpus lives in
-  `tests/test_security_hostile.py` and `tests/test_fuzz_*.py`.
+Workbook files are treated as untrusted input. The reader enforces archive size, entry count, and compression ratio limits, rejects encrypted entries and DTD or entity declarations, and never extracts files to disk. Formula evaluation is AST-based with no `eval`, no network calls, and no macro execution. Reports escape workbook text. Generated modules use whitelisted translations and escaped literals. Cellproof never overwrites the input workbook.
+
+User errors return clear messages and exit code 3. Hostile inputs do not crash the tool, which is covered in `tests/test_security_hostile.py` and `tests/test_fuzz_*.py`.
 
 ## Limitations and roadmap
 
-- Supported set is exact (see `docs/SUPPORTED.md`): 143 functions including
-  depreciation (SLN, DB, DDB, SYD, VDB) and TEXT. Modern dynamic arrays,
-  `LET`/`LAMBDA`, `OFFSET`/`INDIRECT`, external links, macros (inventoried,
-  never executed), Power Query, and array formulas are reported
-  unsupported/blocked. `compile` refuses any unsupported/volatile/cycle cone. Generated modules embed
-  only a standalone runtime appendix and are self-verified against cached values
-  before `compile` reports PASS.
-- Whole-column/row references are bounded to the used area; finite ranges
-  keep explicit bounds (capped at 1M cells). Read-only: Cellproof never
-  writes back to `.xlsx`. Formats: `.xlsx`/`.xlsm` only (en-US formulas).
-- Roadmap: `TEXT` compile template, write-back of verified values, GitHub
-  Action for workbook CI, larger function coverage driven by corpus parity.
+The supported set is exact: 143 functions, listed in [docs/SUPPORTED.md](docs/SUPPORTED.md). Dynamic arrays, `LET`, `LAMBDA`, `OFFSET`, `INDIRECT`, external links, Power Query, array formulas, and number-base conversion functions are reported unsupported or blocked. Macros are inventoried and never executed.
 
-## Edge-case catalogue (named, tested)
+Whole-column and whole-row references are bounded to the used area. Finite ranges keep explicit bounds and are capped at one million cells. Cellproof is read-only and never writes back to `.xlsx`. It supports `.xlsx` and `.xlsm` with en-US formula names.
 
-Zip bombs/ratios/encrypted/truncated archives; DTD/ENTITY XML; path
-traversal entries; deep formula nesting; cycles and self-references;
-shared formulas; defined names (workbook/sheet scope); hidden sheets;
-1900 leap-day bug and 1904 dates; text/number/boolean/blank coercion;
-wildcards and comparison criteria; volatile functions using cached values;
-external/network blocking; macro inventory; missing cached values; huge and
-whole-column ranges; Unicode sheet names and strings; XSS strings in
-reports; code-injection strings in generated code; output overwriting input;
-empty workbooks. Unhandled cases are named in `docs/SUPPORTED.md` rather
-than guessed.
+Next steps: number-base conversion functions, write-back of verified values, a GitHub Action for workbook checks, and more real-workbook coverage.
+
+## Edge cases named and tested
+
+Zip bombs, encrypted and truncated archives, DTD and entity XML, path traversal entries, deep formula nesting, cycles and self references, shared formulas, defined names, hidden sheets, the 1900 leap-day bug, 1904 dates, value coercion, wildcard criteria, volatile functions using cached values, blocked external references, macro inventory, missing cached values, huge and whole-column ranges, Unicode sheet names, XSS strings in reports, code-injection strings in generated code, output overwriting the input, and empty workbooks.
+
+## Prior art
+
+`xlcalculator`, `formulas`, `pycel`, `IronCalc`, `spreadsheet-auditor`, XLSX Cache Doctor, and `recalc-engine/recalc-engine` also recalculate or audit spreadsheets. Cellproof differs in combining a zero-dependency Python engine, cached-value parity proof, deterministic break-scan, root-cause trace, and compiled standalone Python with tests in one offline CLI.
+
+## Provenance
+
+All code was written during the hackathon window (18 to 21 December 2026) with the OpenCode AI coding agent under founder direction, after Gate 1 and Gate 2 approval. The initial agent session produced task commits inside the window; review-driven fixes followed over the next day. The team member submitting can explain every part, and the module layout and docs support that.
+
+Runtime dependencies: none. Python standard library only, with no starter-kit code.
+
+Reused with attribution: two Excel workbooks from the MIT-licensed `xlcalculator` repository. See [docs/CORPUS.md](docs/CORPUS.md) and `proof/corpus_manifest.json`.
 
 ## Attribution
 
-Corpus workbooks: Bradley van Ree / `xlcalculator` (MIT) — full license in
-[`docs/CORPUS.md`](docs/CORPUS.md). Microsoft/Excel names are used
-nominatively for compatibility; Cellproof is independent and unaffiliated.
+Corpus workbooks: Bradley van Ree / `xlcalculator` (MIT), full license in [docs/CORPUS.md](docs/CORPUS.md). Microsoft and Excel names are used nominatively for compatibility. Cellproof is independent and unaffiliated.

@@ -1,39 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 380" font-family="system-ui, sans-serif">
-<rect width="1120" height="380" fill="#FFFDF7"/>
-<text x="36" y="44" font-family="Georgia, serif" font-size="26" font-weight="700" fill="#14181A">How a workbook becomes verified values, breaks, and tested Python</text>
-<text x="36" y="70" font-size="13" fill="#5B6670">Local CLI only — no network, no server, no keys. The input workbook is never modified.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="cp-arch-title cp-arch-desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="cp-arch-title">How Cellproof proves a workbook</title>
+<desc id="cp-arch-desc">A workbook passes through a secure reader and a from-scratch formula engine. Results are checked against Excel cached values, then feed check, trace, break scan, and compile outputs.</desc>
 <defs>
-<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14181A"/></marker>
+<marker id="cp-arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6670"/></marker>
+<marker id="cp-arch-arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0E6B4F"/></marker>
 </defs>
-<g font-size="13" fill="#14181A">
-<rect x="36" y="120" width="150" height="64" fill="#F7F4EC" stroke="#14181A" stroke-width="1.5"/>
-<text x="52" y="148" font-weight="700">Workbook</text><text x="52" y="168" fill="#5B6670">.xlsx / .xlsm (untrusted)</text>
-<rect x="216" y="120" width="160" height="64" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
-<text x="232" y="148" font-weight="700">Secure reader</text><text x="232" y="168" fill="#5B6670">zip + XML limits, no DTD</text>
-<rect x="406" y="120" width="150" height="64" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
-<text x="422" y="148" font-weight="700">Workbook model</text><text x="422" y="168" fill="#5B6670">cells, cached values</text>
-<rect x="586" y="120" width="150" height="64" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
-<text x="602" y="148" font-weight="700">Parser + graph</text><text x="602" y="168" fill="#5B6670">AST, deps, cycles</text>
-<rect x="766" y="120" width="150" height="64" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
-<text x="782" y="148" font-weight="700">Evaluator</text><text x="782" y="168" fill="#5B6670">143 Excel functions</text>
-<rect x="946" y="120" width="138" height="64" fill="#E9EDF1" stroke="#14181A" stroke-width="1.5"/>
-<text x="962" y="148" font-weight="700">Results</text><text x="962" y="168" fill="#5B6670">values + statuses</text>
+<rect width="1200" height="560" fill="#F7F4EC"/>
+<text x="48" y="58" font-family="Georgia, 'Palatino Linotype', Palatino, serif" font-size="32" font-weight="700" fill="#14181A">How Cellproof proves a workbook</text>
+<text x="48" y="86" font-size="15" fill="#5B6670">One local command. No server, no account, no network. The workbook is never modified.</text>
+
+<!-- connectors drawn before nodes -->
+<g fill="none" stroke="#5B6670" stroke-width="2" marker-end="url(#cp-arch-arrow)">
+<path d="M 218 190 L 258 190"/>
+<path d="M 438 190 L 478 190"/>
+<path d="M 698 190 L 738 190"/>
+<path d="M 898 190 L 938 190"/>
+<path d="M 1038 232 L 1038 278 L 160 278 L 160 302"/>
+<path d="M 1038 278 L 420 278 L 420 302"/>
+<path d="M 1038 278 L 680 278 L 680 302"/>
+<path d="M 1038 278 L 940 278 L 940 302"/>
 </g>
-<g stroke="#14181A" stroke-width="1.5" marker-end="url(#arr)">
-<line x1="186" y1="152" x2="210" y2="152"/><line x1="376" y1="152" x2="400" y2="152"/><line x1="556" y1="152" x2="580" y2="152"/><line x1="736" y1="152" x2="760" y2="152"/><line x1="916" y1="152" x2="940" y2="152"/>
+<path d="M 1038 108 L 1038 146" fill="none" stroke="#0E6B4F" stroke-width="2" marker-end="url(#cp-arch-arrow-green)"/>
+
+<!-- row 1 -->
+<g>
+<rect x="48" y="146" width="170" height="88" rx="4" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
+<text x="64" y="176" font-size="15" font-weight="700" fill="#14181A">Excel workbook</text>
+<text x="64" y="197" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#5B6670">.xlsx / .xlsm</text>
+<text x="64" y="215" font-size="12" fill="#5B6670">untrusted input</text>
+
+<rect x="260" y="146" width="178" height="88" rx="4" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
+<text x="276" y="176" font-size="15" font-weight="700" fill="#14181A">Secure reader</text>
+<text x="276" y="197" font-size="12" fill="#5B6670">zip + XML limits</text>
+<text x="276" y="215" font-size="12" fill="#5B6670">no macros, no DTD</text>
+
+<rect x="480" y="146" width="218" height="88" rx="4" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
+<text x="496" y="176" font-size="15" font-weight="700" fill="#14181A">Formula engine</text>
+<text x="496" y="197" font-size="12" fill="#5B6670">parser, graph, 143 functions</text>
+<text x="496" y="215" font-size="12" fill="#5B6670">AST only, never eval</text>
+
+<rect x="740" y="146" width="158" height="88" rx="4" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
+<text x="756" y="176" font-size="15" font-weight="700" fill="#14181A">Results</text>
+<text x="756" y="197" font-size="12" fill="#5B6670">values + statuses</text>
+<text x="756" y="215" font-size="12" fill="#5B6670">matches / errors</text>
+
+<rect x="940" y="146" width="196" height="88" rx="4" fill="#E3F1EA" stroke="#0E6B4F" stroke-width="2"/>
+<text x="956" y="176" font-size="15" font-weight="700" fill="#14181A">Parity check</text>
+<text x="956" y="197" font-size="12" fill="#3F4A55">computed vs Excel cache</text>
+<text x="956" y="215" font-size="12" fill="#0E6B4F">never silently wrong</text>
 </g>
-<g font-size="13" fill="#14181A">
-<rect x="36" y="240" width="240" height="72" fill="#E3F1EA" stroke="#0E6B4F" stroke-width="1.5"/>
-<text x="52" y="268" font-weight="700">check — parity vs cached</text><text x="52" y="290" fill="#3F4A55">match / mismatch / unsupported</text>
-<rect x="306" y="240" width="240" height="72" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
-<text x="322" y="268" font-weight="700">trace — root causes</text><text x="322" y="290" fill="#5B6670">precedents to error origin</text>
-<rect x="576" y="240" width="240" height="72" fill="#F8E4E1" stroke="#B3261E" stroke-width="1.5"/>
-<text x="592" y="268" font-weight="700">break — hostile inputs</text><text x="592" y="290" fill="#3F4A55">0, −1, blank, 1e12, text → errors</text>
-<rect x="846" y="240" width="238" height="72" fill="#F6ECD8" stroke="#8A5A00" stroke-width="1.5"/>
-<text x="862" y="268" font-weight="700">compile — tested Python</text><text x="862" y="290" fill="#3F4A55">cone → module + generated tests</text>
+
+<!-- oracle -->
+<g>
+<rect x="940" y="48" width="196" height="60" rx="4" fill="#FFFDF7" stroke="#0E6B4F" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="956" y="73" font-size="13" font-weight="700" fill="#0E6B4F">Excel cached values</text>
+<text x="956" y="92" font-size="11.5" fill="#5B6670">the independent oracle</text>
 </g>
-<g stroke="#14181A" stroke-width="1.5">
-<line x1="1015" y1="184" x2="1015" y2="212"/><line x1="156" y1="212" x2="156" y2="234"/><line x1="426" y1="212" x2="426" y2="234"/><line x1="696" y1="212" x2="696" y2="234"/><line x1="965" y1="212" x2="965" y2="234"/><line x1="156" y1="212" x2="965" y2="212"/>
+
+<!-- outputs -->
+<g>
+<rect x="48" y="304" width="224" height="104" rx="4" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
+<text x="64" y="334" font-size="15" font-weight="700" fill="#14181A">check</text>
+<text x="64" y="355" font-size="12" fill="#5B6670">PASS / FAIL / PARTIAL</text>
+<text x="64" y="373" font-size="12" fill="#5B6670">match counts and findings</text>
+<text x="64" y="391" font-size="12" fill="#5B6670">exit codes for CI</text>
+
+<rect x="296" y="304" width="224" height="104" rx="4" fill="#FFFDF7" stroke="#14181A" stroke-width="1.5"/>
+<text x="312" y="334" font-size="15" font-weight="700" fill="#14181A">trace</text>
+<text x="312" y="355" font-size="12" fill="#5B6670">precedents and root causes</text>
+<text x="312" y="373" font-size="12" fill="#5B6670">--set scenario overrides</text>
+<text x="312" y="391" font-size="12" fill="#5B6670">e.g. Sheet1!B4=0</text>
+
+<rect x="544" y="304" width="224" height="104" rx="4" fill="#F8E4E1" stroke="#B3261E" stroke-width="1.5"/>
+<text x="560" y="334" font-size="15" font-weight="700" fill="#14181A">break</text>
+<text x="560" y="355" font-size="12" fill="#3F4A55">deterministic input mutations</text>
+<text x="560" y="373" font-size="12" fill="#3F4A55">finds the trigger and every</text>
+<text x="560" y="391" font-size="12" fill="#3F4A55">downstream cell it breaks</text>
+
+<rect x="792" y="304" width="344" height="104" rx="4" fill="#F6ECD8" stroke="#8A5A00" stroke-width="1.5"/>
+<text x="808" y="334" font-size="15" font-weight="700" fill="#14181A">compile</text>
+<text x="808" y="355" font-size="12" fill="#3F4A55">dependency cone to standalone Python + generated tests</text>
+<text x="808" y="373" font-size="12" fill="#3F4A55">self-verified vs cached values, then stress-checked</text>
+<text x="808" y="391" font-size="12" fill="#3F4A55">against the engine on randomized input overrides</text>
 </g>
-<text x="36" y="352" font-family="ui-monospace, monospace" font-size="12" fill="#5B6670">Reports: console + versioned JSON + self-contained HTML (evidence: proof/parity_report.md, proof/break_report.md)</text>
+
+<!-- footer note -->
+<g>
+<rect x="48" y="448" width="1088" height="68" rx="4" fill="#FFFDF7" stroke="#D8D1C3" stroke-width="1"/>
+<text x="68" y="474" font-size="13" font-weight="700" fill="#14181A">Proof on a real workbook the team did not author</text>
+<text x="68" y="496" font-size="12.5" fill="#5B6670">128 / 128 formula cells match Excel cached values (VDB, SLN, DB included). Setting Sheet1!B4 to 0 breaks 65 downstream cells. Compile passes 50 randomized scenarios.</text>
+</g>
 </svg>

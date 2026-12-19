@@ -8,8 +8,15 @@ class TestDiagrams(unittest.TestCase):
             ET.fromstring(text)
             self.assertNotIn("<script", text)
             self.assertNotIn('href="http', text)
-        self.assertIn("Evaluator", open("docs/architecture.svg", encoding="utf-8").read())
+            self.assertIn('role="img"', text)
+            self.assertIn("aria-labelledby", text)
+            self.assertIn("<title", text)
+            self.assertIn("<desc", text)
+        self.assertIn("Formula engine", open("docs/architecture.svg", encoding="utf-8").read())
         self.assertIn("Dependency cone", open("docs/flow.svg", encoding="utf-8").read())
+        readme = open("README.md", encoding="utf-8").read()
+        self.assertIn("docs/architecture.svg", readme)
+        self.assertIn("docs/flow.svg", readme)
 
 if __name__ == "__main__":
     unittest.main()

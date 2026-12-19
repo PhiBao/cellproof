@@ -1,0 +1,75 @@
+1
+00:00:00,100 --> 00:00:04,371
+A spreadsheet can look finished while a hidden error sits inside it.
+
+2
+00:00:04,322 --> 00:00:08,098
+Cellproof checks the numbers and shows you where they break.
+
+3
+00:00:08,709 --> 00:00:11,419
+Point it at a real Excel model.
+
+4
+00:00:11,369 --> 00:00:17,671
+It recalculates every formula without Excel and checks the result
+against the values Excel saved.
+
+5
+00:00:17,671 --> 00:00:20,862
+All one hundred and twenty-eight cells match.
+
+6
+00:00:21,469 --> 00:00:24,400
+Next it tests hostile inputs.
+
+7
+00:00:24,350 --> 00:00:31,889
+Setting the life input to zero breaks sixty-five cells downstream, and
+the report names the first error and every cell it reaches.
+
+8
+00:00:32,500 --> 00:00:36,199
+You can replay that exact scenario to see why.
+
+9
+00:00:36,149 --> 00:00:41,162
+The trace walks back to the division by the life input and shows the
+zero that caused it.
+
+10
+00:00:41,780 --> 00:00:45,570
+Every finding also opens as one offline report.
+
+11
+00:00:45,521 --> 00:00:50,884
+No account, no server, and every cell it could not verify is listed
+clearly.
+
+12
+00:00:51,490 --> 00:00:57,533
+Pick an output cell and Cellproof compiles it into a standalone Python
+module with its own tests.
+
+13
+00:00:57,483 --> 00:01:03,915
+It then checks the compiled module against the original across fifty
+randomized input scenarios.
+
+14
+00:01:04,539 --> 00:01:09,789
+The full test suite covers every supported function and finishes in
+about three seconds.
+
+15
+00:01:09,739 --> 00:01:12,993
+That is what makes the answers trustworthy.
+
+16
+00:01:13,609 --> 00:01:17,947
+Cellproof runs offline with no install and no API keys.
+
+17
+00:01:17,897 --> 00:01:22,128
+Clone it, run the quick start, and try it on your own workbook.
+
