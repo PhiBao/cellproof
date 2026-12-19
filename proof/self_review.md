@@ -3,7 +3,7 @@
 Scored the built product the way a calibrated judge would (AGENTS.md §23
 anchors: solid working built-in-event product = 7; works end to end today
 for its audience = 8+; WOW starts at 5, rises only for a named standout;
-top-10 averages 8+ with WOW downloadable at 8+). Scores are honest
+top-10 averages 8+ with WOW at 8+). Scores are honest
 self-assessment, not inflated.
 
 | Axis | Score | Evidence |
