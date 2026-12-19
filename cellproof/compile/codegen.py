@@ -108,7 +108,7 @@ class _Translator:
             mapping = {"+": "_add", "-": "_sub", "*": "_mul", "/": "_div", "^": "_pow", "&": "_cat",
                        "=": "_eq", "<>": "_ne", "<": "_lt", "<=": "_le", ">": "_gt", ">=": "_ge"}
             fn = mapping[node.op]
-            return f"{fn}({a}, {b})"
+            return f"_bin({fn}, lambda: {a}, lambda: {b})"
         if isinstance(node, FuncCall):
             return self._func(node, cur_sheet, cur_row, cur_col, depth)
         return "_Error('#VALUE!')"
@@ -146,7 +146,13 @@ class _Translator:
         if name not in runtime_keys():
             self.blocking.append(f"No standalone codegen template for function {name}")
             return "_Error('#UNSUPPORTED!')"
-        arg_text = ", ".join(tr(a) for a in args)
+        parts = []
+        for a in args:
+            if a is None:
+                parts.append("None")
+            else:
+                parts.append(f"lambda: {tr(a)}")
+        arg_text = ", ".join(parts)
         return f"_call({name!r}{', ' + arg_text if arg_text else ''})"
 
     def _rowcol(self, name, args, cur_sheet, cur_row, cur_col):

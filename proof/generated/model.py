@@ -1,5 +1,5 @@
 """Compiled by Cellproof. Standalone module; standard library only.
-Outputs: Sheet1!D11
+Outputs: Sheet1!F7, Sheet1!D11
 compute(overrides=None) -> {ref: value}; compute_all(overrides=None) -> all cone cells.
 Overrides map cell refs ('Sheet1!B4' or 'B4') to Python values (None=blank, float, str, bool).
 Excel errors are _Error instances with .code. Regenerate with: python3 -m cellproof compile
@@ -9,58 +9,64 @@ Excel errors are _Error instances with .code. Regenerate with: python3 -m cellpr
 def compute_all(overrides=None):
     _ov = dict(overrides or {})
     _v_0_2_2 = _ov.get('Sheet1!B2', _ov.get('B2', 575000.0))
+    _v_0_3_2 = _ov.get('Sheet1!B3', _ov.get('B3', 5000.0))
     _v_0_4_2 = _ov.get('Sheet1!B4', _ov.get('B4', 10.0))
     _v_0_5_2 = _ov.get('Sheet1!B5', _ov.get('B5', 1.5))
+    _v_0_7_2 = _ov.get('Sheet1!B7', _ov.get('B7', 1.0))
     _v_0_7_3 = _ov.get('Sheet1!C7', _ov.get('C7', None))
     try:
-        _v_0_2_5 = _div(_pct(100.0), _v_0_4_2)
+        _v_0_2_5 = _bin(_div, lambda: _pct(100.0), lambda: _v_0_4_2)
     except _Raise as _e:
         _v_0_2_5 = _Error(_e.code)
     try:
-        _v_0_3_5 = _mul(_v_0_2_5, _v_0_5_2)
+        _v_0_3_5 = _bin(_mul, lambda: _v_0_2_5, lambda: _v_0_5_2)
     except _Raise as _e:
         _v_0_3_5 = _Error(_e.code)
     try:
-        _v_0_7_4 = _mul(_v_0_3_5, _sub(_v_0_2_2, _v_0_7_3))
+        _v_0_7_4 = _bin(_mul, lambda: _v_0_3_5, lambda: _bin(_sub, lambda: _v_0_2_2, lambda: _v_0_7_3))
     except _Raise as _e:
         _v_0_7_4 = _Error(_e.code)
     try:
-        _v_0_8_3 = _add(_v_0_7_4, _v_0_7_3)
+        _v_0_7_6 = _call('VDB', lambda: _v_0_2_2, lambda: _v_0_3_2, lambda: _v_0_4_2, lambda: _bin(_sub, lambda: _v_0_7_2, lambda: 1.0), lambda: _v_0_7_2, lambda: 1.5)
+    except _Raise as _e:
+        _v_0_7_6 = _Error(_e.code)
+    try:
+        _v_0_8_3 = _bin(_add, lambda: _v_0_7_4, lambda: _v_0_7_3)
     except _Raise as _e:
         _v_0_8_3 = _Error(_e.code)
     try:
-        _v_0_8_4 = _mul(_v_0_3_5, _sub(_v_0_2_2, _v_0_8_3))
+        _v_0_8_4 = _bin(_mul, lambda: _v_0_3_5, lambda: _bin(_sub, lambda: _v_0_2_2, lambda: _v_0_8_3))
     except _Raise as _e:
         _v_0_8_4 = _Error(_e.code)
     try:
-        _v_0_9_3 = _add(_v_0_8_4, _v_0_8_3)
+        _v_0_9_3 = _bin(_add, lambda: _v_0_8_4, lambda: _v_0_8_3)
     except _Raise as _e:
         _v_0_9_3 = _Error(_e.code)
     try:
-        _v_0_9_4 = _mul(_v_0_3_5, _sub(_v_0_2_2, _v_0_9_3))
+        _v_0_9_4 = _bin(_mul, lambda: _v_0_3_5, lambda: _bin(_sub, lambda: _v_0_2_2, lambda: _v_0_9_3))
     except _Raise as _e:
         _v_0_9_4 = _Error(_e.code)
     try:
-        _v_0_10_3 = _add(_v_0_9_4, _v_0_9_3)
+        _v_0_10_3 = _bin(_add, lambda: _v_0_9_4, lambda: _v_0_9_3)
     except _Raise as _e:
         _v_0_10_3 = _Error(_e.code)
     try:
-        _v_0_10_4 = _mul(_v_0_3_5, _sub(_v_0_2_2, _v_0_10_3))
+        _v_0_10_4 = _bin(_mul, lambda: _v_0_3_5, lambda: _bin(_sub, lambda: _v_0_2_2, lambda: _v_0_10_3))
     except _Raise as _e:
         _v_0_10_4 = _Error(_e.code)
     try:
-        _v_0_11_3 = _add(_v_0_10_4, _v_0_10_3)
+        _v_0_11_3 = _bin(_add, lambda: _v_0_10_4, lambda: _v_0_10_3)
     except _Raise as _e:
         _v_0_11_3 = _Error(_e.code)
     try:
-        _v_0_11_4 = _mul(_v_0_3_5, _sub(_v_0_2_2, _v_0_11_3))
+        _v_0_11_4 = _bin(_mul, lambda: _v_0_3_5, lambda: _bin(_sub, lambda: _v_0_2_2, lambda: _v_0_11_3))
     except _Raise as _e:
         _v_0_11_4 = _Error(_e.code)
-    return {'Sheet1!B2': _v_0_2_2, 'Sheet1!E2': _v_0_2_5, 'Sheet1!E3': _v_0_3_5, 'Sheet1!B4': _v_0_4_2, 'Sheet1!B5': _v_0_5_2, 'Sheet1!C7': _v_0_7_3, 'Sheet1!D7': _v_0_7_4, 'Sheet1!C8': _v_0_8_3, 'Sheet1!D8': _v_0_8_4, 'Sheet1!C9': _v_0_9_3, 'Sheet1!D9': _v_0_9_4, 'Sheet1!C10': _v_0_10_3, 'Sheet1!D10': _v_0_10_4, 'Sheet1!C11': _v_0_11_3, 'Sheet1!D11': _v_0_11_4}
+    return {'Sheet1!B2': _v_0_2_2, 'Sheet1!E2': _v_0_2_5, 'Sheet1!B3': _v_0_3_2, 'Sheet1!E3': _v_0_3_5, 'Sheet1!B4': _v_0_4_2, 'Sheet1!B5': _v_0_5_2, 'Sheet1!B7': _v_0_7_2, 'Sheet1!C7': _v_0_7_3, 'Sheet1!D7': _v_0_7_4, 'Sheet1!F7': _v_0_7_6, 'Sheet1!C8': _v_0_8_3, 'Sheet1!D8': _v_0_8_4, 'Sheet1!C9': _v_0_9_3, 'Sheet1!D9': _v_0_9_4, 'Sheet1!C10': _v_0_10_3, 'Sheet1!D10': _v_0_10_4, 'Sheet1!C11': _v_0_11_3, 'Sheet1!D11': _v_0_11_4}
 
 def compute(overrides=None):
     _all = compute_all(overrides)
-    return {k: _all[k] for k in ['Sheet1!D11']}
+    return {k: _all[k] for k in ['Sheet1!D11', 'Sheet1!F7']}
 
 # --- Standalone runtime appendix (only helpers used by this module; stdlib only) ---
 # Standalone runtime embedded verbatim into generated modules by Cellproof codegen.
@@ -185,6 +191,8 @@ def _cmp(a, b):
     a = _scalar(a); b = _scalar(b)
     if isinstance(a, _Error): raise _Raise(a.code)
     if isinstance(b, _Error): raise _Raise(b.code)
+    if a is None and b is None:
+        return 0
     a, b = _adapt_blank(a, b)
     ra, rb = _rank(a), _rank(b)
     if ra != rb:
@@ -215,7 +223,41 @@ def _div(a, b):
 
 def _pct(a): return _safe(_num(a) / 100.0)
 
+def _bin(fn, a, b):
+    try:
+        av = a()
+    except _Raise as e:
+        return _Error(e.code)
+    try:
+        bv = b()
+    except _Raise as e:
+        return _Error(e.code)
+    try:
+        return fn(av, bv)
+    except _Raise as e:
+        return _Error(e.code)
+
 _FUNCS = {}
+
+def _reg(name):
+    def deco(fn):
+        _FUNCS[name] = fn
+        return fn
+    return deco
+
+def _argval(a):
+    if callable(a):
+        try:
+            return a()
+        except _Raise as e:
+            return _Error(e.code)
+    return a
+
+def _call(name, *args):
+    fn = _FUNCS.get(name)
+    if fn is None:
+        _err("#UNSUPPORTED!")
+    return fn(*[_argval(a) for a in args])
 
 _FUNCS["TRUE"] = lambda: True
 
@@ -272,5 +314,49 @@ def _valuef(a):
         s = _parse_dt(a)
         if s is not None: return float(s)
     return _num(a)
+
+@_reg("VDB")
+def _vdbf(cost, salvage, life, start_period, end_period, *rest):
+    cost, salvage, life, start_period, end_period = _num(cost), _num(salvage), _num(life), _num(start_period), _num(end_period)
+    factor = _num(rest[0]) if len(rest) > 0 and rest[0] is not None else 2.0
+    no_switch = _bool(rest[1]) if len(rest) > 1 and rest[1] is not None else False
+    if cost < 0 or salvage < 0 or life <= 0 or start_period < 0 or start_period > end_period or (end_period > life and factor < 0) or factor <= 0:
+        _err("#NUM!")
+    def sln(c, s, l):
+        return (c - s) / l if l != 0 else 0.0
+    depr_rate = factor / life; acc_depr = 0.0; depr = 0.0; switch_to_sln = False; sln_depr = 0.0; result = 0.0
+    end_life = int(life + 1) if life % 1 > 0 else int(life)
+    periods = list(range(0, end_life))
+    if int(start_period) != start_period:
+        delta_start = abs(int(start_period) - start_period)
+        depr = (cost - acc_depr) * depr_rate * delta_start; acc_depr += depr
+        periods = [x + 0.5 for x in periods]
+    for current_year in periods:
+        if not no_switch:
+            if switch_to_sln:
+                depr = sln_depr
+            else:
+                depr = (cost - acc_depr) * depr_rate; acc_depr += depr
+                temp = sln(cost, salvage, life)
+                if depr < temp:
+                    switch_to_sln = True
+                    fixed_remaining_years = life - current_year - 1
+                    fixed_remaining_cost = cost - acc_depr
+                    sln_depr = sln(fixed_remaining_cost, salvage, fixed_remaining_years)
+                    if sln_depr > depr:
+                        acc_depr -= depr; fixed_remaining_years += 1
+                        fixed_remaining_cost = cost - acc_depr
+                        sln_depr = sln(fixed_remaining_cost, salvage, fixed_remaining_years)
+                        depr = sln_depr; acc_depr += depr
+        else:
+            depr = (cost - acc_depr) * depr_rate; acc_depr += depr
+        delta_start = abs(current_year - start_period)
+        if delta_start < 1 and delta_start != 0:
+            result += depr * (1 - delta_start)
+        elif current_year >= start_period and current_year < end_period:
+            delta_end = abs(end_period - current_year)
+            if delta_end < 1 and delta_end != 0: result += depr * delta_end
+            else: result += depr
+    return _safe(result)
 
 

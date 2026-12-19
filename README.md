@@ -13,7 +13,7 @@ Discipline: **Precision** · Code Olympics Winter Championship 2026
 git clone https://github.com/PhiBao/cellproof.git && cd cellproof
 python3 -m cellproof check examples/real_model.xlsx
 python3 -m cellproof break examples/real_model.xlsx
-python3 -m cellproof compile examples/real_model.xlsx --cell Sheet1!D11 --out model.py
+python3 -m cellproof compile examples/real_model.xlsx --cell Sheet1!D11 --cell Sheet1!F7 --out model.py
 python3 -m unittest test_model -v
 python3 -m unittest discover -s tests -v
 ```
@@ -138,7 +138,7 @@ python3 -m cellproof check  examples/real_model.xlsx            # exit 2 PARTIAL
 python3 -m cellproof check  examples/real_model.xlsx --html report.html --json report.json
 python3 -m cellproof break  examples/real_model.xlsx             # exit 1 (findings) expected here
 python3 -m cellproof trace  examples/real_model.xlsx Sheet1!E2
-python3 -m cellproof compile examples/real_model.xlsx --cell Sheet1!D11 --out model.py
+python3 -m cellproof compile examples/real_model.xlsx --cell Sheet1!D11 --cell Sheet1!F7 --out model.py
 python3 -m unittest test_model -v                                # generated tests (after compile)
 python3 -m unittest discover -s tests -v                         # full suite (one command)
 ```
@@ -158,7 +158,7 @@ python3 -m unittest discover -s tests -v                         # full suite (o
 
 No deployment is needed (the event accepts a runnable build). From a fresh
 clone, run the quickstart above. Start with `check` on the real model,
-then `break`, then `compile Sheet1!D11` and its generated tests. The HTML
+then `break`, then `compile Sheet1!D11 Sheet1!F7` and its generated tests. The HTML
 report (`--html`) is a single self-contained file a judge can open offline.
 
 ## Verification

@@ -167,6 +167,19 @@ def _lt(a, b): return _cmp(a, b) < 0
 def _le(a, b): return _cmp(a, b) <= 0
 def _gt(a, b): return _cmp(a, b) > 0
 def _ge(a, b): return _cmp(a, b) >= 0
+def _bin(fn, a, b):
+    try:
+        av = a()
+    except _Raise as e:
+        return _Error(e.code)
+    try:
+        bv = b()
+    except _Raise as e:
+        return _Error(e.code)
+    try:
+        return fn(av, bv)
+    except _Raise as e:
+        return _Error(e.code)
 def _na(): _err("#N/A")
 def _iferror(thunk, fallback):
     try:
@@ -279,11 +292,18 @@ def _reg(name):
         return fn
     return deco
 
+def _argval(a):
+    if callable(a):
+        try:
+            return a()
+        except _Raise as e:
+            return _Error(e.code)
+    return a
 def _call(name, *args):
     fn = _FUNCS.get(name)
     if fn is None:
         _err("#UNSUPPORTED!")
-    return fn(*args)
+    return fn(*[_argval(a) for a in args])
 
 def _u1(fn):
     def w(a):
