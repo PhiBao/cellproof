@@ -108,8 +108,10 @@ offline CLI. (See `docs/SUPPORTED.md` for the exact supported set.)
   as an AI-assisted build: discovery, specification, and code were produced
   with the OpenCode AI coding agent under founder direction, with
   founder approval gates at direction (Gate 1) and build-package (Gate 2)
-  before coding started. The team member submitting must be able to explain
-  every part; the architecture in `docs/` and modular layout support that.
+  before coding started. The initial agent session landed the task-by-task
+  commits quickly inside the window; review-driven fixes followed over the
+  next day (see commit history). The team member submitting must be able to
+  explain every part; the architecture in `docs/` and modular layout support that.
 - Runtime dependencies: **none** (Python standard library only). No starter
   kit code is included.
 - Reused (attributed, permissive license): two real Excel workbooks from the
