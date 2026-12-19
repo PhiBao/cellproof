@@ -168,16 +168,22 @@ def _ge(a, b): return _cmp(a, b) >= 0
 def _na(): _err("#N/A")
 def _iferror(thunk, fallback):
     try:
-        return thunk()
-    except _Raise as e:
+        v = thunk()
+    except _Raise:
         return fallback()
+    if isinstance(v, _Error):
+        return fallback()
+    return v
 def _ifna(thunk, fallback):
     try:
-        return thunk()
+        v = thunk()
     except _Raise as e:
         if e.code == "#N/A":
             return fallback()
         raise
+    if isinstance(v, _Error) and v.code == "#N/A":
+        return fallback()
+    return v
 def _choose(idx, thunks):
     k = int(_num(idx))
     if k < 1 or k > len(thunks): _err("#VALUE!")
@@ -1149,3 +1155,98 @@ def _valuef(a):
         s = _parse_dt(a)
         if s is not None: return float(s)
     return _num(a)
+# --- TEXT formatting (same documented subset as the engine) ---
+_MONTHS_F = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+_MONTHS_S = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+def _parts1904(serial):
+    s = int(_math.floor(serial))
+    d = _date(1904, 1, 1) + _td(days=s)
+    frac = serial - _math.floor(serial)
+    secs = int(round(frac * 86400))
+    if secs >= 86400: secs -= 86400
+    return (d.year, d.month, d.day, secs // 3600, (secs % 3600) // 60, secs % 60)
+def _fmt_date_sec(fmt, serial, system):
+    y, mo, dd, hh, mi, ss = _parts(serial) if system == 1900 else _parts1904(serial)
+    ampm = "AM" if hh < 12 else "PM"; h12 = hh % 12 or 12
+    out = []; i = 0
+    while i < len(fmt):
+        if fmt[i] == '"':
+            j = fmt.find('"', i + 1)
+            if j < 0: j = len(fmt) - 1
+            out.append(fmt[i+1:j]); i = j + 1; continue
+        if fmt[i] == "\\" and i + 1 < len(fmt):
+            out.append(fmt[i+1]); i += 2; continue
+        low = fmt[i:].lower()
+        if low.startswith("am/pm"): out.append(ampm); i += 5; continue
+        if low.startswith("a/p"): out.append(ampm[0]); i += 3; continue
+        if low.startswith("yyyy"): out.append(f"{y:04d}"); i += 4; continue
+        if low.startswith("yy"): out.append(f"{y % 100:02d}"); i += 2; continue
+        if low.startswith("mmmm"): out.append(_MONTHS_F[mo-1] if 1 <= mo <= 12 else ""); i += 4; continue
+        if low.startswith("mmm"): out.append(_MONTHS_S[mo-1] if 1 <= mo <= 12 else ""); i += 3; continue
+        if low.startswith("mm"):
+            before = fmt[max(0, i-3):i].lower(); ismin = ("h" in before) or (i > 0 and fmt[i-1] == ":") or fmt[i+2:i+4].lower().startswith(":s")
+            out.append(f"{mi:02d}" if ismin else f"{mo:02d}"); i += 2; continue
+        if low.startswith("dd"): out.append(f"{dd:02d}"); i += 2; continue
+        if low.startswith("hh"):
+            use12 = "am/pm" in fmt.lower() or "a/p" in fmt.lower(); out.append(f"{(h12 if use12 else hh):02d}"); i += 2; continue
+        if low.startswith("ss"): out.append(f"{ss:02d}"); i += 2; continue
+        ch = low[0]
+        if ch == "m":
+            before = fmt[max(0, i-3):i].lower(); ismin = ("h" in before) or (i > 0 and fmt[i-1] == ":") or (i + 1 < len(fmt) and fmt[i+1] == ":")
+            out.append(str(mi) if ismin else str(mo)); i += 1; continue
+        if ch == "d": out.append(str(dd)); i += 1; continue
+        if ch == "h":
+            use12 = "am/pm" in fmt.lower() or "a/p" in fmt.lower(); out.append(str(h12 if use12 else hh)); i += 1; continue
+        if ch == "s": out.append(str(ss)); i += 1; continue
+        out.append(fmt[i]); i += 1
+    return "".join(out)
+def _fmt_num_sec(fmt, num):
+    literals = []; work = ""; i = 0
+    while i < len(fmt):
+        if fmt[i] == '"':
+            j = fmt.find('"', i + 1)
+            if j < 0: j = len(fmt)
+            literals.append(fmt[i+1:j]); work += f"\x00{len(literals)-1}\x00"; i = j + 1; continue
+        if fmt[i] == "\\" and i + 1 < len(fmt):
+            literals.append(fmt[i+1]); work += f"\x00{len(literals)-1}\x00"; i += 2; continue
+        work += fmt[i]; i += 1
+    percent = "%" in work; val = num * 100 if percent else num
+    m = _re.search(r"\.(0+|#+)", work); decimals = len(m.group(1)) if m else 0
+    use_grouping = "," in work
+    core = f"{abs(val):,.{decimals}f}" if (use_grouping and decimals) else (f"{abs(val):.{decimals}f}" if decimals else (f"{abs(val):,.0f}" if use_grouping else f"{abs(val):.0f}"))
+    int_m = _re.search(r"[0#,\$]+(?:\.[0#]*)?", work)
+    if int_m:
+        pat = int_m.group(0).split(".")[0].replace(",", "").replace("$", ""); zeros = pat.count("0")
+        intpart = core.split(".")[0].replace(",", "")
+        if len(intpart) < zeros: intpart = "0" * (zeros - len(intpart)) + intpart
+        if decimals:
+            frac = f"{abs(val):.{decimals}f}".split(".")[1]
+            core = (f"{int(intpart):,}" if use_grouping and intpart.isdigit() else intpart) + "." + frac
+        else:
+            core = f"{int(intpart):,}" if use_grouping and intpart.isdigit() else intpart
+    result = ("$" if "$" in work else "") + core + ("%" if percent else "")
+    for idx, lit in enumerate(literals):
+        result = result.replace(f"\x00{idx}\x00", lit)
+    return result
+def _text_fmt(value, fmt, system):
+    sections = fmt.split(";"); low = fmt.lower(); clean = _re.sub(r'"[^"]*"', "", low)
+    is_date = ("y" in clean or "d" in clean or ("m" in clean and ("/" in clean or "-" in clean or ":" in clean or "h" in clean)) or ("h" in clean and ":" in clean))
+    if is_date:
+        return _fmt_date_sec(sections[0], value, system)
+    if len(sections) == 1:
+        sec = sections[0]
+        return ("-" + _fmt_num_sec(sec, abs(value))) if value < 0 else _fmt_num_sec(sec, value)
+    if value > 0: return _fmt_num_sec(sections[0], value)
+    if value < 0:
+        s = sections[1] if len(sections) > 1 else "-0"
+        if "(" in s and ")" in s:
+            return "(" + _fmt_num_sec(s.replace("(", "").replace(")", ""), abs(value)) + ")"
+        return _fmt_num_sec(s, abs(value))
+    return _fmt_num_sec(sections[2], 0.0) if len(sections) >= 3 else _fmt_num_sec(sections[0], 0.0)
+def _TEXT1900(a, b):
+    n = _num(a); f = _txt(b)
+    return _text_fmt(n, f, 1900)
+def _TEXT1904(a, b):
+    n = _num(a); f = _txt(b)
+    return _text_fmt(n, f, 1904)
+_FUNCS["TEXT"] = _TEXT1900

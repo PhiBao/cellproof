@@ -140,6 +140,9 @@ class _Translator:
             return self._rowcol(name, args, cur_sheet, cur_row, cur_col)
         if name == "NA":
             return "_na()"
+        if name == "TEXT" and len(args) == 2:
+            fn = "_TEXT1904" if self.wb.date_system == 1904 else "_TEXT1900"
+            return f"{fn}({tr(args[0])}, {tr(args[1])})"
         if name not in runtime_keys():
             self.blocking.append(f"No standalone codegen template for function {name}")
             return "_Error('#UNSUPPORTED!')"
@@ -284,8 +287,8 @@ def compile_cells(workbook, engine, eval_result, outputs):
     lines.append("Overrides map cell refs ('Sheet1!B4' or 'B4') to Python values (None=blank, float, str, bool).")
     lines.append('Excel errors are _Error instances with .code. Regenerate with: python3 -m cellproof compile')
     lines.append('"""')
-    lines.append(runtime_src.rstrip())
     lines.append("")
+    lines.append("# Compiled cells first (read this); standalone runtime appendix follows below.")
     lines.append("def compute_all(overrides=None):")
     lines.append("    _ov = dict(overrides or {})")
     # Literals + blanks in cone
@@ -321,6 +324,9 @@ def compile_cells(workbook, engine, eval_result, outputs):
     out_refs = [(workbook.sheet_by_name[s].cells[(r, c)].ref if (r, c) in workbook.sheet_by_name[s].cells else f"{s}!{format_cell(r,c)}") for (s, r, c) in outputs]
     lines.append(f"    return {{k: _all[k] for k in {out_refs!r}}}")
     lines.append("")
+    lines.append("# --- Standalone runtime appendix (helpers used above; stdlib only) ---")
+    lines.append(runtime_src.rstrip())
+    lines.append("")
     module_text = "\n".join(lines) + "\n"
     result.module_text = module_text
     result.blocking = []
@@ -334,3 +340,41 @@ def compile_cells(workbook, engine, eval_result, outputs):
     result.output_refs = out_refs
     result.input_cells = [(s, r, c) for (s, r, c) in cone_sorted if (workbook.sheet_by_name[s].cells.get((r, c)) is not None and workbook.sheet_by_name[s].cells[(r, c)].formula is None)]
     return result
+
+def verify_compiled(module_path, cone_detail):
+    """Load a generated module and compare compute_all() against Excel cached values.
+    Returns list of mismatch strings (empty = verified). Executing the generated
+    module is intentional: it is our own whitelisted translation, verified before PASS."""
+    import importlib.util
+    mismatches = []
+    spec = importlib.util.spec_from_file_location("_cellproof_verify_module", str(module_path))
+    mod = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(mod)
+        vals = mod.compute_all()
+    except Exception as e:
+        return [f"generated module failed to load/run: {type(e).__name__}: {e}"]
+    for ref, formula, cached in cone_detail:
+        if cached is None:
+            continue
+        got = vals.get(ref, "<missing>")
+        want_kind = cached.kind
+        if want_kind is Kind.ERROR:
+            code = getattr(got, "code", None)
+            if code != cached.data:
+                mismatches.append(f"{ref} (={formula}): compiled={got!r} cached={cached.data}")
+        elif want_kind is Kind.NUMBER:
+            try:
+                gv = float(got)
+                ok = abs(gv - cached.data) <= max(1e-9, 1e-9 * max(abs(gv), abs(cached.data)))
+            except Exception:
+                ok = False
+            if not ok:
+                mismatches.append(f"{ref} (={formula}): compiled={got!r} cached={cached.data!r}")
+        elif want_kind is Kind.BLANK:
+            if got is not None:
+                mismatches.append(f"{ref} (={formula}): compiled={got!r} cached=(blank)")
+        else:
+            if got != cached.data:
+                mismatches.append(f"{ref} (={formula}): compiled={got!r} cached={cached.data!r}")
+    return mismatches

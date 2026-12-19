@@ -139,7 +139,7 @@ def cmd_compile(args):
         sn, r, c = parse_cell_address(cs)
         sn = _sheet_for(wb, sn, cs)
         outputs.append((sn, r, c))
-    from .compile.codegen import compile_cells
+    from .compile.codegen import compile_cells, verify_compiled
     from .compile.tests_gen import generate_tests
     result = compile_cells(wb, eng, res, outputs)
     out_labels = [wb.sheet_by_name[s].cells[(r, c)].ref if (r, c) in wb.sheet_by_name[s].cells else f"{s}!{r},{c}" for s, r, c in outputs]
@@ -155,6 +155,20 @@ def cmd_compile(args):
     Path(args.out).write_text(result.module_text, encoding="utf-8")
     result.tests_text = generate_tests(wb, result, outputs, module_stem=Path(args.out).stem)
     Path(tests_path).write_text(result.tests_text, encoding="utf-8")
+    mismatches = verify_compiled(args.out, getattr(result, "cone_detail", []))
+    if mismatches:
+        for p in (args.out, tests_path):
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
+        print("Cellproof compile")
+        print("")
+        print(f"FAIL — compiled module does not reproduce Excel cached values ({len(mismatches)} mismatch(es)); no files kept:")
+        for m in mismatches[:20]:
+            print(f"  {m}")
+        print("")
+        return 1
     sys.stdout.write(block_compile(result, out_labels, args.out, tests_path, paint))
     if args.json:
         from .report.json_report import compile_report
